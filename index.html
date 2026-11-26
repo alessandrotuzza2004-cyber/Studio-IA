@@ -379,7 +379,7 @@ body.kbd .pager{display:none}
         <button data-k="done" class="done">Fine</button>
       </div>
       <div class="semst" id="semSt" hidden><span class="d"></span><span id="semTxt"></span></div>
-      <div class="meter"><span id="covName">Pagina</span><div class="track"><div id="covBar"></div></div><b id="covLbl">0%</b></div>
+      <div class="meter" hidden><span id="covName">Pagina</span><div class="track"><div id="covBar"></div></div><b id="covLbl">0%</b></div>
       <div class="actions">
         <button class="btn primary" id="evalBtn" disabled>Ho finito, valutami</button>
         <button class="btn icon" id="resetBtn" aria-label="Ricomincia" title="Ricomincia"><svg class="ico" viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 3.5v3.2h3.2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -392,10 +392,9 @@ body.kbd .pager{display:none}
     </section>
     <section class="sec">
       <div class="legend" aria-label="Legenda dei colori">
-        <span><i class="sw" style="background:var(--c-ok)"></i>Detto bene</span>
+        <span><i class="sw" style="background:var(--c-ok)"></i>Concetto afferrato</span>
         <span><i class="sw" style="background:var(--c-part)"></i>Detto in parte</span>
-        <span><i class="sw" style="background:var(--c-miss)"></i>Sbagliato o dimenticato</span>
-        <span style="grid-column:1/-1"><i class="sw ul"></i>Sottolineato: concetto che hai espresso</span>
+        <span style="grid-column:1/-1"><i class="sw" style="background:var(--c-miss)"></i>Sbagliato o mancante</span>
       </div>
     </section>
   </aside>
@@ -943,7 +942,7 @@ const SEM_LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/di
 const SEM_MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const SEM_COVER = 0.5, SEM_LIVE = 0.36;
 const SEM = { state:"off", worker:null, pend:new Map(), seq:0, cache:new Map(), files:{}, pct:0, live:null };
-const EVAL_HINT = " Per il voto d’esame premi “Valuta con Claude”.";
+const EVAL_HINT = " Per il giudizio da professore premi “Valuta con Claude”.";
 function semChip(){
   const el = $("semSt"); if (!el) return;
   el.hidden = SEM.state === "off"; el.className = "semst " + SEM.state;
@@ -1045,13 +1044,12 @@ function analyze(){
   const res = sess().r;
   let tot = 0, got = 0;
   activePages().forEach(pn => { const Q = S.pages[pn]; if (!Q) return; Q.sents.forEach((s, si) => { if (s.head || !inTarget(pn, si)) return; s.cov = sentFrac(s); tot += s.tot; got += s.tot * s.cov; }); });
-  if (active && full) matchLiveSoon(full);
+
   const L = active && SEM.live && Date.now() - SEM.live.at < 9000 ? SEM.live : null;
   const para = S.mode === "para";
   P.sents.forEach((s, si) => {
     const inT = !s.head && inTarget(S.cur, si);
     if (s.els) s.els.forEach(el => { el.classList.toggle("tgt", para && inT && !res); el.classList.remove("live", "touched"); });
-    (s.chunks || []).forEach(c => c.els && c.els.forEach(el => { el.classList.toggle("said", inT && c.said > 0); el.classList.toggle("live", !!L && L.c === c); }));
   });
   if (multi() && L && L.pn !== S.cur) {
     if (followCand === L.pn) followHits++; else { followCand = L.pn; followHits = 1; }
@@ -1090,7 +1088,7 @@ function updateTarget(){
     if (!found) { const o = document.createElement("option"); o.value = "x"; o.textContent = "Pagine " + S.saved.c.a + "–" + S.saved.c.b; o.selected = true; sel.appendChild(o); }
     const c = chapters().find(c => c.a === S.saved.c.a && c.b === S.saved.c.b);
     $("tgtTitle").textContent = c ? c.title : "Pagine " + S.saved.c.a + "–" + S.saved.c.b;
-    $("tgtSub").textContent = "Pagine " + S.saved.c.a + "–" + S.saved.c.b + " · discorso libero, la pagina ti segue";
+    $("tgtSub").textContent = "Pagine " + S.saved.c.a + "–" + S.saved.c.b + " · discorso libero";
   }
   markThumb();
 }
@@ -1116,7 +1114,7 @@ async function applyMode(load){
   $("mPage").setAttribute("aria-pressed", String(S.mode === "page")); $("mChap").setAttribute("aria-pressed", String(S.mode === "chapter")); $("mPar").setAttribute("aria-pressed", String(S.mode === "para"));
   document.body.classList.toggle("pick", S.mode === "para");
   if (S.mode === "para") { if (!S.saved.s || load) await pickSectionKeep(); }
-  if (!S.listening) $("recSub").textContent = ch ? "Parla liberamente: la pagina ti segue." : "Spiega con parole tue, come all'esame.";
+  if (!S.listening) $("recSub").textContent = ch ? "Parla liberamente, come all'esame." : "Spiega con parole tue, come all'esame.";
   $("covName").textContent = S.mode === "chapter" ? "Capitolo" : S.mode === "para" ? "Paragrafo" : "Pagina";
   $("txt").value = sess().t || ""; S.partial = ""; $("partial").textContent = "";
   updateTarget();
@@ -1167,7 +1165,7 @@ function setRec(on, sub){
   $("micIco").innerHTML = on ? '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>' : '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>';
   $("recTitle").textContent = on ? "Ti sto ascoltando" : "Ripeti a voce";
   if (!on) { SEM.live = null; semFullSoon(); }
-  $("recSub").textContent = sub || (on ? "Premi di nuovo per fermarti." : (multi() ? "Parla liberamente: la pagina ti segue." : "Spiega con parole tue, come all'esame."));
+  $("recSub").textContent = sub || (on ? "Premi di nuovo per fermarti." : (multi() ? "Parla liberamente, come all'esame." : "Spiega con parole tue, come all'esame."));
   analyze();
 }
 $("mic").addEventListener("click", () => {
@@ -1223,7 +1221,7 @@ $("kbar").querySelectorAll("button").forEach(b => {
 
 /* ---------- valutazione ---------- */
 const CRIT = [["correttezza","Correttezza"],["completezza","Completezza"],["linguaggio","Linguaggio tecnico"],["comprensione","Comprensione e collegamenti"],["esposizione","Esposizione"]];
-function gradeHtml(r){ return r.voto + (r.lode ? "<small> e lode</small>" : "<small>/30</small>"); }
+function gradeHtml(r){ return r.voto + (r.lode ? "<small> e lode</small>" : "<small>/" + (r.scale || 30) + "</small>"); }
 function critEl(r){
   const d = document.createElement("div"); d.className = "crit";
   (r.criteri || []).forEach(c => { const row = document.createElement("div"); row.className = "cr";
@@ -1246,7 +1244,7 @@ function localEval(pns, transcript){
     concetti.push({ titolo: s.text.length > 64 ? s.text.slice(0, 60).replace(/\s+\S*$/,"") + "…" : s.text, tipo, stato,
       commento: stato === "ok" ? "Hai espresso questo concetto." : stato === "part" ? (miss.length ? "Potresti aggiungere: " + miss.join(", ") + "." : "Potresti spiegarlo meglio.") : miss.length ? "Non l'hai detto: riguarda " + miss.join(", ") + "." : "Non l'hai detto.", refs: [[pn, si]] });
   }); });
-  return { concetti, voto: votoDa(concetti), sintesi: (sem ? "Stima automatica: confronta il significato di quello che hai detto con il testo, ma non sa dire se un concetto è sbagliato." : "Stima automatica basata sulle parole: non capisce il significato né trova gli errori.") + EVAL_HINT, ai:false };
+  return { concetti, voto: Math.max(1, Math.round(votoDa(concetti) / 3)), scale:10, sintesi: (sem ? "Stima automatica: confronta il significato di quello che hai detto con il testo, ma non sa dire se un concetto è sbagliato." : "Stima automatica basata sulle parole: non capisce il significato né trova gli errori.") + EVAL_HINT, ai:false };
 }
 function votoDa(cs){
   let w = 0, g = 0;
@@ -1261,7 +1259,7 @@ async function aiEval(pns, transcript){
   const lines = [];
   pns.forEach(pn => { const P = S.pages[pn]; if (multi) lines.push(`--- pagina ${pn} ---`); P.sents.forEach((s, si) => { if (inTarget(pn, si) || (s.head && S.mode !== "para")) lines.push(`[${pn}-${si}]${s.head ? " (titolo)" : ""} ${s.text}`); }); });
   const prompt =
-`Sei un docente universitario italiano che interroga uno studente. Lo studente ha ripetuto a voce ${S.mode === "para" ? "un paragrafo della sua dispensa" + (multi ? " (pagine " + pns[0] + "-" + pns[pns.length-1] + ")" : "") : multi ? "un capitolo della sua dispensa (pagine " + pns[0] + "-" + pns[pns.length-1] + "), con un discorso libero" : "una pagina della sua dispensa"}. Valuta quello che ha detto confrontandolo con il testo.
+`Sei un docente universitario italiano che interroga uno studente. Lo studente ha ripetuto a voce ${S.mode === "para" ? "un paragrafo della sua dispensa" + (multi ? " (pagine " + pns[0] + "-" + pns[pns.length-1] + ")" : "") : multi ? "un capitolo della sua dispensa (pagine " + pns[0] + "-" + pns[pns.length-1] + "), con un discorso libero" : "una pagina della sua dispensa"}. Ha parlato liberamente, anche in modo ampio e con parole sue, come all'orale. Tu sei il professore: capisci se ha afferrato i concetti del testo.
 
 TESTO (ogni frase ha un codice [pagina-frase]):
 ${lines.join("\n")}
@@ -1271,7 +1269,8 @@ QUELLO CHE HA DETTO LO STUDENTE (trascrizione automatica: ignora errori di trasc
 
 Regole di giudizio:
 - Giudica il SIGNIFICATO, non la forma. Una parafrasi corretta con parole sue vale quanto una citazione. L'ordine diverso non è un difetto. Non pretendere le parole esatte del testo.
-- Dividi il testo in concetti (escludi i titoli): ${multi ? "da 4 a 30" : "da 3 a 10"}. Ogni concetto copre una o più frasi.
+- Individua i CONCETTI CHIAVE del testo, cioè le idee che un professore vuole sentire, non le singole frasi: ${multi ? "da 4 a 15" : "da 3 a 8"}. Ogni concetto di solito copre più frasi. Escludi i titoli.
+- Un concetto è afferrato se lo studente ne ha reso il senso, anche con parole diverse, in un altro ordine o dentro un discorso più ampio. Non contare le frasi dette o non dette.
 - Per ogni concetto scegli il "tipo":
   "nozione" = quello che il professore vuole sentirsi dire all'esame: definizioni, meccanismi, fasi, cause ed effetti, nomi, dati chiave.
   "contorno" = introduzioni, contesto generale, esempi, frasi di passaggio, curiosità. Se lo studente lo dice è un piccolo valore aggiunto; se non lo dice NON è un errore.
@@ -1286,18 +1285,11 @@ Regole di giudizio:
   per "top" e "ok" spiega PERCHÉ l'ha detto bene (cosa ha colto, quale collegamento ha fatto);
   per "part" e "skip" spiega COSA potrebbe aggiungere per completarlo;
   per "miss" spiega cosa è mancato; per "err" spiega cosa ha detto di sbagliato e qual è la versione corretta.
-- VOTO: è un esame orale universitario. Dai un voto in trentesimi come un professore italiano, giudicando la QUALITÀ della risposta nel suo insieme, non contando quante frasi ha detto. Considera cinque criteri:
-  correttezza = nessun errore concettuale; un errore grave su una nozione centrale porta sotto il 24 anche se il resto è completo;
-  completezza = copre le nozioni centrali (non i dettagli di contorno);
-  linguaggio = usa i termini tecnici della materia in modo preciso;
-  comprensione = spiega il perché, collega cause, effetti, confronti, non ripete a memoria;
-  esposizione = ordine logico, chiarezza, sicurezza.
-  Scala: 30 e lode = eccellente, completo, preciso e con collegamenti; 30 = completo e preciso; 27-29 = buono con piccole imprecisioni o lacune minori; 24-26 = discreto, conosce le basi ma è generico o incompleto; 21-23 = sufficiente con lacune evidenti; 18-20 = appena sufficiente; sotto 18 = insufficiente (dai comunque il numero, es. 15). Chi ripete a memoria senza mostrare di aver capito non supera il 27. Saltare introduzioni e contorno non abbassa il voto.
-- Per ogni criterio dai un punteggio da 1 a 5 e una nota di massimo 14 parole.
-- Sintesi: 2-3 frasi come le direbbe il professore alla fine dell'esame, dando del tu, con il consiglio più utile.
+- COMPLETEZZA: un numero intero da 1 a 10 che dice quanto il discorso nel suo insieme copre e fa capire il contenuto essenziale del testo, come lo giudicherebbe un professore. 10 = ha toccato e capito tutti i concetti chiave; 8-9 = completo con qualche dettaglio in meno; 6-7 = ha preso i concetti principali ma ne manca qualcuno; 4-5 = ha colto solo una parte; 1-3 = ha detto poco o ha frainteso. Un errore concettuale grave abbassa il numero. Saltare introduzioni ed esempi non lo abbassa.
+- Sintesi: 2-3 frasi come le direbbe il professore, dando del tu: cosa hai capito bene e cosa è mancato.
 
 Rispondi SOLO con JSON valido in questa forma:
-{"concetti":[{"titolo":"max 6 parole","tipo":"nozione|contorno","stato":"top|ok|part|miss|err|skip","commento":"...","frasi":["${pns[0]}-1","${pns[0]}-2"]}],"voto":27,"lode":false,"criteri":{"correttezza":[4,"..."],"completezza":[3,"..."],"linguaggio":[4,"..."],"comprensione":[3,"..."],"esposizione":[4,"..."]},"sintesi":"..."}`;
+{"concetti":[{"titolo":"max 6 parole","tipo":"nozione|contorno","stato":"top|ok|part|miss|err|skip","commento":"...","frasi":["${pns[0]}-1","${pns[0]}-2"]}],"completezza":7,"sintesi":"..."}`;
   const out = await S.sample.json(prompt, { modelTier:"default" });
   if (!out || !Array.isArray(out.concetti)) throw { code:"invalid_json" };
   const concetti = out.concetti.map(c => {
@@ -1310,13 +1302,13 @@ Rispondi SOLO con JSON valido in questa forma:
     return { titolo: String(c.titolo||"Concetto").slice(0,80), tipo, stato, commento: String(c.commento||"").slice(0,300), refs };
   }).filter(c => c.refs.length);
   if (!concetti.length) throw { code:"invalid_json" };
-  const v = Number(out.voto);
-  const voto = Number.isFinite(v) ? Math.max(0, Math.min(30, Math.round(v))) : votoDa(concetti);
+  const v = Number(out.completezza);
+  const voto = Number.isFinite(v) ? Math.max(1, Math.min(10, Math.round(v))) : Math.max(1, Math.round(votoDa(concetti) / 3));
   const criteri = out.criteri && typeof out.criteri === "object" ? CRIT.map(([k, l]) => {
     const x = out.criteri[k]; const a = Array.isArray(x) ? x : [x && x.punteggio, x && x.nota];
     const n = Math.round(Number(a[0])); return Number.isFinite(n) ? { l, v:Math.max(1, Math.min(5, n)), n:String(a[1]||"").slice(0,140) } : null;
   }).filter(Boolean) : [];
-  return { concetti, voto, lode: !!out.lode && voto === 30, criteri, sintesi: String(out.sintesi||"").slice(0,600), ai:true };
+  return { concetti, voto, scale:10, sintesi: String(out.sintesi||"").slice(0,600), ai:true };
 }
 $("evalBtn").addEventListener("click", async () => {
   if (S.listening && S.dict) { try { await S.dict.stop(); } catch(e){} setRec(false); }
@@ -1368,13 +1360,13 @@ function renderResult(animate){
   const noz = r.concetti.filter(c => c.tipo === "nozione"), nozOk = noz.filter(c => c.stato === "ok" || c.stato === "top").length;
   const head = document.createElement("div"); head.className = "score";
   const [ra, rb] = rangeAB();
-  head.innerHTML = `<div class="grade">${gradeHtml(r)}</div><div class="meta"><span>${r.ai ? (r.voto < 18 ? "Voto d'esame · non sufficiente" : "Voto d'esame") : "Stima automatica"}</span><span>${r.ai ? "Valutato con AI" : "Senza AI"}${multi() ? " · p. " + ra + (rb > ra ? "–" + rb : "") : ""}</span></div>`;
+  head.innerHTML = `<div class="grade">${gradeHtml(r)}</div><div class="meta"><span>${r.scale === 10 ? "Completezza del discorso" : "Voto"}${r.ai ? "" : " · stima"}</span><span>${r.ai ? "Valutato con AI" : "Senza AI"}${multi() ? " · p. " + ra + (rb > ra ? "–" + rb : "") : ""}</span></div>`;
   box.appendChild(head);
   if (r.criteri && r.criteri.length) box.appendChild(critEl(r));
   box.appendChild(distBar(r.concetti));
   if (r.sintesi) { const p = document.createElement("p"); p.className = "summary"; p.textContent = r.sintesi; box.appendChild(p); }
   const list = document.createElement("div"); list.className = "fbl";
-  const G3 = [["ok", ["top","ok"], "Detto bene", "perché va bene"], ["part", ["part","skip"], "Da approfondire", "cosa potresti aggiungere"], ["miss", ["err","miss"], "Sbagliato o mancante", "cosa correggere"]];
+  const G3 = [["ok", ["top","ok"], "Concetti giusti", "perché va bene"], ["part", ["part","skip"], "Da approfondire", "cosa potresti aggiungere"], ["miss", ["err","miss"], "Mancati o sbagliati", "cosa è mancato"]];
   let k = 0;
   G3.forEach(([cls, sts, lab, sub]) => {
     const items = cs.filter(c => sts.includes(c.stato)); if (!items.length) return;
@@ -1437,7 +1429,7 @@ function openFinal(){
     if (r) { cs = r.concetti; voto = r.voto; lode = !!r.lode; note = r.sintesi || ""; }
   } else {
     $("mEyebrow").textContent = "Pagine ripetute una alla volta";
-    const done = Object.entries(S.saved.p).filter(([, s]) => s.r);
+    const done = Object.entries(S.saved.p).filter(([, s]) => s.r && s.r.scale === 10);
     done.forEach(([, s]) => s.r.concetti.forEach(c => cs.push(c)));
     if (done.length) { voto = Math.round(done.reduce((a,[,s])=>a+s.r.voto,0)/done.length); note = `Media di ${done.length} ${done.length === 1 ? "pagina" : "pagine"}.`; }
   }
@@ -1448,7 +1440,7 @@ function openFinal(){
     const todo = cs.filter(c => ["err","miss","part"].includes(c.stato));
     const pr = { err:0, miss:1, part:2 }; todo.sort((a,b) => pr[a.stato]-pr[b.stato] || (a.tipo==="nozione"?-1:1));
     mb.innerHTML = `<div style="display:flex;flex-direction:column;gap:1.1rem">
-      <div class="kpis"><div class="kpi"><div class="v">${voto}<span style="font-size:.95rem;color:var(--faint)">${lode ? " e lode" : "/30"}</span></div><div class="k">Voto</div></div>
+      <div class="kpis"><div class="kpi"><div class="v">${voto}<span style="font-size:.95rem;color:var(--faint)">${lode ? " e lode" : "/10"}</span></div><div class="k">Completezza</div></div>
       <div class="kpi"><div class="v">${todo.length}</div><div class="k">Da ripassare</div></div>
       <div class="kpi"><div class="v">${errs}</div><div class="k">Concetti sbagliati</div></div></div>
       <div id="mDist"></div><p class="summary" id="mNote"></p>
@@ -1744,6 +1736,5 @@ const aiReady = Promise.resolve();
 applyKeys();
 
 openPdf(b64ToBytes(SAMPLE_B64), "Esempio · Biologia", "esempio-biologia");
-semInit();
 })();
 </script>
