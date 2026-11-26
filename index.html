@@ -21,7 +21,7 @@
   --pri:#fafafa; --on-pri:#0a0a0b; --accent:#f5d547; --focus:#8ab4ff;
   --c-top:#2f9e5b; --c-ok:#2f9e5b; --c-part:#e0ad00; --c-miss:#e03131; --c-err:#e03131; --c-skip:#8a8f99;
   --mk-live:#ececf0; --mk-word:#ffd84d; --mk-touch:#eef0f4; --mk-hit:#c9d4ff; --mk-tgt:#f4f4f6; --ink:#25282e;
-  --mk-top:#c9f0d6; --mk-ok:#c9f0d6; --mk-part:#fff0a3; --mk-miss:#ffd2d2; --mk-err:#ffd2d2;
+  --mk-top:#c9f0d6; --mk-ok:#c9f0d6; --mk-part:#fff0a3; --mk-miss:#ffdede; --mk-err:#ffdede;
   --t-top:#4ade80; --t-ok:#4ade80; --t-part:#facc15; --t-miss:#f87171; --t-err:#f87171; --t-skip:#a1a1aa;
   --sh-2:0 1px 2px rgba(0,0,0,.4),0 16px 40px -16px rgba(0,0,0,.8);
   --sh-page:0 0 0 1px rgba(255,255,255,.04),0 30px 60px -30px rgba(0,0,0,.9);
@@ -138,7 +138,16 @@ body.pick .sheet{cursor:pointer}
 @keyframes hitp{50%{background:#9fb1ff}}
 @media (prefers-reduced-motion:reduce){.wd.recent{transition:none}}
 .marks{position:absolute;inset:0;z-index:2;pointer-events:none}
-.mbar{position:absolute;width:4px;border-radius:2px;margin-left:-2px}
+.mbar{position:absolute;width:5px;border-radius:3px;margin-left:-2.5px;padding:0;border:0;pointer-events:auto;cursor:pointer;transition:width .15s,margin .15s}
+.mbar::before{content:"";position:absolute;inset:0 -12px}
+.mbar:hover,.mbar.on{width:8px;margin-left:-4px}
+.tip{position:absolute;z-index:4;pointer-events:auto;width:min(330px,62%);background:#141416;color:#ededef;border:1px solid #323237;border-radius:10px;box-shadow:0 12px 32px -10px rgba(0,0,0,.6);padding:.7rem .8rem .75rem;font:400 .82rem/1.5 var(--f);display:flex;flex-direction:column;gap:.25rem}
+.tip .tl{display:flex;align-items:center;gap:.45rem;font-size:.72rem;font-weight:600}
+.tip .tl i{width:8px;height:8px;border-radius:50%;flex:none}
+.tip .tl .x{margin-left:auto;border:0;background:none;color:#a1a1aa;font-size:1rem;line-height:1;padding:0 .1rem;cursor:pointer}
+.tip .tt{font-weight:600}
+.tip .cm{color:#a1a1aa}
+@media (prefers-reduced-motion:no-preference){.tip{animation:rise .2s ease-out both}}
 .mbar.skip{background:repeating-linear-gradient(to bottom,var(--c-skip) 0 4px,transparent 4px 8px)!important}
 .pin{position:absolute;pointer-events:auto;width:22px;height:22px;transform:translate(-50%,-2px);border-radius:50%;border:2px solid #fff;font:700 .66rem/18px var(--f);text-align:center;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0}
 .pin:hover{transform:translate(-50%,-2px) scale(1.12)}
@@ -392,9 +401,10 @@ body.kbd .pager{display:none}
     </section>
     <section class="sec">
       <div class="legend" aria-label="Legenda dei colori">
-        <span><i class="sw" style="background:var(--c-ok)"></i>Concetto afferrato</span>
+        <span><i class="sw" style="background:var(--c-ok)"></i>Concetto giusto</span>
         <span><i class="sw" style="background:var(--c-part)"></i>Detto in parte</span>
-        <span style="grid-column:1/-1"><i class="sw" style="background:var(--c-miss)"></i>Sbagliato o mancante</span>
+        <span style="grid-column:1/-1"><i class="sw" style="background:var(--c-miss)"></i>Mancato o sbagliato (evidenziato)</span>
+        <span style="grid-column:1/-1;color:var(--faint)">Dopo la valutazione tocca la barra colorata a margine per leggere il commento.</span>
       </div>
     </section>
   </aside>
@@ -1381,7 +1391,7 @@ function renderResult(animate){
       b.querySelector(".tt").textContent = c.titolo;
       b.querySelector(".imp").textContent = (c.stato === "err" ? "sbagliato" : c.stato === "miss" ? "mancante" : "") + (multi() ? (c.stato === "err" || c.stato === "miss" ? " · " : "") + "p. " + c.refs[0][0] : "");
       b.querySelector(".cm").textContent = c.commento;
-      b.addEventListener("click", () => focusConcept(c.i, true));
+      b.addEventListener("click", async ev => { ev.stopPropagation(); await focusConcept(c.i, true); const bar = document.querySelector(`.mbar[data-i="${c.i}"]`); if (bar) { closeTip(); bar.click(); } });
       g.appendChild(b);
     });
     list.appendChild(g);
@@ -1392,16 +1402,36 @@ function renderResult(animate){
   r.concetti.forEach((c, i) => {
     const here = c.refs.filter(([pn]) => pn === S.cur); if (!here.length) return;
     const rects = [];
-    here.forEach(([, si]) => { const s = P.sents[si]; if (!s) return; if (c.stato !== "skip") s.els.forEach(el => el.classList.add(c.stato)); rects.push(...s.rects); });
+    here.forEach(([, si]) => { const s = P.sents[si]; if (!s) return; if (c.stato === "miss" || c.stato === "err") s.els.forEach(el => el.classList.add(c.stato)); rects.push(...s.rects); });
     if (!rects.length || c.stato === "skip") return;
     const left = Math.min(...rects.map(x => x.l)), top = Math.min(...rects.map(x => x.t)), bottom = Math.max(...rects.map(x => x.t + x.h));
     const x = Math.max(0.02, left - 0.028);
-    const bar = document.createElement("i"); bar.className = "mbar bg-" + c.stato + (c.stato === "skip" ? " skip" : "");
+    const bar = document.createElement("button"); bar.className = "mbar bg-" + c.stato; bar.dataset.i = i;
     bar.style.left = (x*100) + "%"; bar.style.top = (top*100) + "%"; bar.style.height = ((bottom-top)*100) + "%";
+    bar.setAttribute("aria-label", GLAB[c.stato] + ": " + c.titolo);
+    bar.addEventListener("click", ev => { ev.stopPropagation(); showTip(i, x, top, bottom); });
     marks.appendChild(bar);
   });
 }
-async function focusConcept(i, fromCard){
+const GLAB = { top:"Concetto giusto", ok:"Concetto giusto", part:"Da approfondire", skip:"Da approfondire", miss:"Mancato", err:"Sbagliato" };
+function closeTip(){ const t = document.querySelector(".tip"); if (t) t.remove(); document.querySelectorAll(".mbar.on").forEach(b => b.classList.remove("on")); }
+function showTip(i, x, top, bottom){
+  const r = sess().r; if (!r) return; const c = r.concetti[i];
+  const was = document.querySelector(`.mbar.on[data-i="${i}"]`); closeTip(); if (was) return;
+  const bar = document.querySelector(`.mbar[data-i="${i}"]`); if (bar) bar.classList.add("on");
+  const t = document.createElement("div"); t.className = "tip"; t.setAttribute("role", "dialog");
+  t.innerHTML = '<span class="tl"><i></i><span></span><button class="x" aria-label="Chiudi">×</button></span><span class="tt"></span><span class="cm"></span>';
+  t.querySelector(".tl i").className = "bg-" + c.stato; t.querySelector(".tl span").textContent = GLAB[c.stato];
+  t.querySelector(".tt").textContent = c.titolo; t.querySelector(".cm").textContent = c.commento;
+  t.querySelector(".x").addEventListener("click", ev => { ev.stopPropagation(); closeTip(); });
+  t.addEventListener("click", ev => ev.stopPropagation());
+  t.style.left = Math.min((x + 0.025)*100, 36) + "%";
+  t.style.top = (bottom > 0.8 ? Math.max(0, top - 0.12) : bottom + 0.008)*100 + "%";
+  $("marks").appendChild(t);
+  focusConcept(i, false, true);
+}
+document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".tip,.mbar")) closeTip(); });
+async function focusConcept(i, fromCard, noScroll){
   const r = sess().r; if (!r) return;
   const c = r.concetti[i];
   if (fromCard && c.refs[0][0] !== S.cur) await showPage(c.refs[0][0]);
@@ -1411,7 +1441,7 @@ async function focusConcept(i, fromCard){
   document.querySelectorAll(".pop").forEach(b => b.classList.toggle("focus", Number(b.dataset.i) === i));
   const ref = c.refs.find(([pn]) => pn === S.cur);
   const target = fromCard ? (ref && P.sents[ref[1]].els[0]) : document.querySelector(`.pop[data-i="${i}"]`);
-  if (target) target.scrollIntoView({block:"center", behavior:"smooth"});
+  if (target && !noScroll) target.scrollIntoView({block:"center", behavior:"smooth"});
 }
 function pageConcepts(n){
   if (!S.saved) return null;
