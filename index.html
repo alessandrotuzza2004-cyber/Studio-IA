@@ -119,6 +119,10 @@ button{cursor:pointer}
 .layer i{position:absolute;display:block}
 .mk{border-radius:3px 6px 4px 7px / 6px 3px 7px 4px;transition:background-color .4s ease,opacity .4s ease;opacity:0}
 .mk.tgt{background:var(--mk-tgt);opacity:1}
+.ck{opacity:0;border-radius:2px;transition:opacity .35s ease,box-shadow .35s ease,background-color .35s ease}
+.ck.said{opacity:1;box-shadow:inset 0 -2px 0 rgba(37,40,46,.72)}
+.ck.live{opacity:1;background:rgba(37,40,46,.09);box-shadow:inset 0 -3px 0 var(--ink)}
+body.pick .sheet{cursor:pointer}
 .mk.touched{opacity:1;box-shadow:inset 0 -2px 0 rgba(37,40,46,.62)}
 .mk.live{background:var(--mk-live);opacity:1;box-shadow:inset 0 -3px 0 var(--ink)}
 .mk.top{background:var(--mk-top);opacity:1}
@@ -208,13 +212,19 @@ h2{font-weight:600;font-size:.95rem;margin:0;letter-spacing:-.01em}
 .dist.none{background:var(--surface-3)}
 .summary{font-size:.86rem;margin:0;line-height:1.6;color:var(--fg)}
 .fbl{display:flex;flex-direction:column;gap:.4rem}
-.pop{text-align:left;width:100%;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:.65rem .75rem .7rem;display:grid;grid-template-columns:auto 1fr;column-gap:.65rem;row-gap:.1rem;font-size:.83rem;transition:border-color .12s,background .12s}
+.grp{display:flex;flex-direction:column;gap:.4rem}
+.grp-h{display:flex;align-items:center;gap:.5rem;font-size:.8rem;font-weight:600;margin-top:.3rem}
+.grp-h .d{width:9px;height:9px;border-radius:50%;flex:none}
+.grp-h .k{color:var(--faint);font-weight:500}
+.grp-h .s{color:var(--faint);font-weight:400;font-size:.74rem;margin-left:auto}
+.pop{text-align:left;width:100%;border:1px solid var(--line);border-left-width:3px;border-radius:9px;background:var(--surface);padding:.6rem .75rem .65rem;display:grid;grid-template-columns:1fr;column-gap:.65rem;row-gap:.1rem;font-size:.83rem;transition:border-color .12s,background .12s}
 .pop:hover,.pop.focus{background:var(--surface-2);border-color:var(--line-2)}
 .pop .n{grid-row:span 3;width:22px;height:22px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:.66rem;font-weight:700;margin-top:1px}
 .pop .h{display:flex;align-items:center;gap:.5rem;font-size:.72rem;font-weight:600}
 .pop .imp{margin-left:auto;font-weight:500;color:var(--faint);white-space:nowrap}
-.pop .tt{font-weight:500;color:var(--fg)}
+.pop .tt{font-weight:600;color:var(--fg);font-size:.83rem}
 .pop .cm{color:var(--muted);line-height:1.5}
+.pop.top,.pop.ok{border-left-color:var(--c-ok)}.pop.part,.pop.skip{border-left-color:var(--c-part)}.pop.miss,.pop.err{border-left-color:var(--c-miss)}
 .pop.top .h{color:var(--t-top)}.pop.ok .h{color:var(--t-ok)}.pop.part .h{color:var(--t-part)}.pop.miss .h{color:var(--t-miss)}.pop.err .h{color:var(--t-err)}.pop.skip .h{color:var(--t-skip)}
 @media (prefers-reduced-motion:no-preference){.pop.enter{animation:rise .4s cubic-bezier(.2,.8,.2,1) both}}
 @keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
@@ -322,6 +332,7 @@ body.kbd .pager{display:none}
   <main class="desk">
     <div class="sheet" id="sheet">
       <div class="layer" id="sLayer"></div>
+      <div class="layer" id="cLayer"></div>
       <div class="layer" id="wLayer"></div>
       <div class="layer" id="hLayer"></div>
       <canvas id="cv"></canvas>
@@ -597,6 +608,30 @@ function buildModel(rawItems, vp){
   const N = body.length || 1;
   const idf = st => Math.log(1 + N/(df[st]||N));
   sents.forEach(s => { s.tot = 0; s.stems.forEach(st => s.tot += idf(st)); s.cov = 0; });
+  /* ogni frase in pezzi (incisi, elenchi): si sottolinea il pezzo che lo studente sta spiegando */
+  const nW = (a, b) => (text.slice(a, b).match(WORD_RE) || []).length;
+  sents.forEach(s => {
+    s.chunks = []; if (s.head) return;
+    const parts = []; let st0 = s.a;
+    for (let k = s.a; k < s.b; k++) if (/[,;:()–]/.test(text[k])) { parts.push([st0, k + 1]); st0 = k + 1; }
+    parts.push([st0, s.b]);
+    const merged = [];
+    parts.forEach(p => { const last = merged[merged.length - 1]; if (last && (nW(p[0], p[1]) < 4 || nW(last[0], last[1]) < 4)) last[1] = p[1]; else merged.push([p[0], p[1]]); });
+    const fin = [];
+    merged.forEach(([a, b]) => {
+      const ms = [...text.slice(a, b).matchAll(WORD_RE)];
+      if (ms.length <= 18) { fin.push([a, b]); return; }
+      const per = Math.ceil(ms.length / Math.ceil(ms.length / 12));
+      for (let i = 0; i < ms.length; i += per) fin.push([i === 0 ? a : a + ms[i].index, i + per >= ms.length ? b : a + ms[i + per].index]);
+    });
+    fin.forEach(([a, b]) => {
+      while (a < b && /\s/.test(text[a])) a++; let e = b; while (e > a && /\s/.test(text[e-1])) e--;
+      if (e <= a) return;
+      const t = text.slice(a, e); const stems = new Set(contentStems(t)); if (!stems.size) return;
+      let tot = 0; stems.forEach(x => tot += idf(x));
+      s.chunks.push({ a, b:e, text:t, stems, tot, said:0, rects: mergeLines(rawRects(a, e)) });
+    });
+  });
   return { sents, words, idf, text, rectsFor:(a,b) => mergeLines(rawRects(a,b)) };
 }
 function mergeLines(rs){
@@ -628,8 +663,9 @@ function place(el, r, padX, padY){
   el.style.width = (r.w*100 + padX*2) + "%"; el.style.height = (r.h*(1+padY*2)*100) + "%";
 }
 function buildLayers(P){
-  const sL = $("sLayer"), wL = $("wLayer");
-  sL.textContent = ""; wL.textContent = ""; $("hLayer").textContent = "";
+  const sL = $("sLayer"), wL = $("wLayer"), cL = $("cLayer");
+  sL.textContent = ""; wL.textContent = ""; cL.textContent = ""; $("hLayer").textContent = "";
+  P.sents.forEach(s => (s.chunks || []).forEach(c => { c.els = c.rects.map(r => { const el = document.createElement("i"); el.className = "ck"; place(el, r, 0.15, 0); cL.appendChild(el); return el; }); }));
   P.sents.forEach(s => { s.els = []; if (s.head) return; s.rects.forEach(r => { const el = document.createElement("i"); el.className = "mk"; place(el, r, 0.35, 0.02); sL.appendChild(el); s.els.push(el); }); });
   P.words.forEach(w => { w.els = w.rects.map(r => { const el = document.createElement("i"); el.className = "wd"; place(el, r, 0.15, 0.06); wL.appendChild(el); return el; }); });
 }
@@ -930,7 +966,7 @@ if(!texts){self.postMessage({id,ok:true});return;}const o=await ext(texts,{pooli
     const p = SEM.pend.get(m.id); if (p) { SEM.pend.delete(m.id); m.ok ? p.res(m) : p.rej(m.err); }
   };
   SEM.worker.onerror = fail;
-  semCall(null).then(() => { SEM.state = "ready"; semChip(); semFullSoon(); }).catch(fail);
+  semCall(null).then(() => { SEM.state = "ready"; mLast = ""; semChip(); semFullSoon(); }).catch(fail);
 }
 function semCall(texts){ return new Promise((res, rej) => { if (!SEM.worker) return rej("off"); const id = ++SEM.seq; SEM.pend.set(id, { res, rej }); SEM.worker.postMessage({ id, texts }); }); }
 async function embed(texts){
@@ -944,52 +980,52 @@ async function embed(texts){
 }
 function dot(a, b){ let v = 0; for (let i = 0; i < a.length; i++) v += a[i]*b[i]; return v; }
 function wordsOf(t){ return t.match(WORD_RE) || []; }
-function targetSents(){ const out = []; activePages().forEach(pn => { const Q = S.pages[pn]; if (!Q) return; Q.sents.forEach((s, si) => { if (!s.head && inTarget(pn, si)) out.push({ pn, si, s }); }); }); return out; }
-function semFrac(v){ return Math.max(0, Math.min(1, (v - 0.32) / 0.3)); }
-function isCovered(s){ return SEM.state === "ready" ? ((s.semCov||0) >= SEM_COVER || s.cov >= 0.6) : s.cov >= 0.35; }
-async function semPrepare(){
-  const ts = targetSents().filter(x => !x.s.emb); if (!ts.length) return;
-  const E = await embed(ts.map(x => x.s.text)); ts.forEach((x, i) => x.s.emb = E[i]);
+function targetChunks(){ const out = []; activePages().forEach(pn => { const Q = S.pages[pn]; if (!Q) return; Q.sents.forEach((s, si) => { if (s.head || !inTarget(pn, si)) return; (s.chunks || []).forEach(c => out.push({ pn, si, s, c, Q })); }); }); return out; }
+function sentFrac(s){ let t = 0, g = 0; (s.chunks || []).forEach(c => { t += c.tot; if (c.said) g += c.tot; }); return t ? g/t : 0; }
+const M_COVER = 0.34, M_LIVE = 0.24, M_NEAR = 0.07;
+async function semPrepare(tc){ const need = tc.filter(x => !x.c.emb); if (!need.length) return; const E = await embed(need.map(x => x.c.text)); need.forEach((x, i) => x.c.emb = E[i]); }
+/* punteggio 0..1 di ogni pezzo per ogni finestra di parlato: 60% significato, 40% parole in comune (pesate per rarità) */
+async function scoreWins(tc, wins){
+  let E = null;
+  if (SEM.state === "ready") { try { await semPrepare(tc); E = await embed(wins); } catch(e){ E = null; } }
+  const sets = wins.map(t => new Set(contentStems(t)));
+  return wins.map((t, w) => tc.map(x => {
+    let g = 0; x.c.stems.forEach(st => { if (sets[w].has(st)) g += x.Q.idf(st); });
+    const lex = x.c.tot ? Math.min(1, g / x.c.tot) : 0;
+    if (!E || !x.c.emb) return lex;
+    const sem = Math.max(0, Math.min(1, (dot(E[w], x.c.emb) - 0.15) / 0.55));
+    return 0.6*sem + 0.4*lex;
+  }));
 }
-let semBusy = false, semAgain = null, semLastKey = "";
-function semLiveSoon(full){ if (semBusy) { semAgain = full; return; } semLive(full); }
-async function semLive(full){
-  const w = wordsOf(full); if (w.length < 4) return;
-  const w1 = w.slice(-12).join(" "), w2 = w.slice(-24).join(" ");
-  if (w1 === semLastKey) return; semLastKey = w1;
-  semBusy = true;
+function markRow(tc, row){ let b = -1; row.forEach(v => { if (v > b) b = v; }); if (b >= M_COVER) row.forEach((v, k) => { if (v >= M_COVER && v >= b - M_NEAR) tc[k].c.said = Math.max(tc[k].c.said || 0, v); }); }
+let mBusy = false, mAgain = null, mLast = "";
+function matchLiveSoon(full){ if (mBusy) { mAgain = full; return; } matchLive(full); }
+async function matchLive(full){
+  const w = wordsOf(full); if (w.length < 3) return;
+  const key = w.slice(-8).join(" "); if (key === mLast) return; mLast = key;
+  mBusy = true;
   try {
-    await semPrepare();
-    const [e1, e2] = await embed([w1, w2]);
-    const prev = SEM.live; let best = null, bs = -1; const sims = [];
-    targetSents().forEach(x => {
-      if (!x.s.emb) return;
-      const a = dot(e1, x.s.emb), sim = Math.max(a, dot(e2, x.s.emb));
-      sims.push([x, a]);
-      const sc = sim + (prev && prev.pn === x.pn && x.si >= prev.si && x.si - prev.si <= 2 ? 0.03 : 0);
-      if (sc > bs) { bs = sc; best = { pn:x.pn, si:x.si, sim, a }; }
-    });
-    if (best && best.sim >= SEM_LIVE) {
-      SEM.live = { pn:best.pn, si:best.si, sim:best.sim, at:Date.now() };
-      if (best.a >= SEM_COVER) { const s = S.pages[best.pn].sents[best.si]; s.semCov = Math.max(s.semCov||0, best.a); }
-    }
-    sims.forEach(([x, a]) => { if (a >= SEM_COVER + 0.12) x.s.semCov = Math.max(x.s.semCov||0, a); });
+    const tc = targetChunks();
+    const M = await scoreWins(tc, [w.slice(-8).join(" "), w.slice(-14).join(" "), w.slice(-24).join(" ")]);
+    markRow(tc, tc.map((x, k) => Math.max(M[0][k], M[1][k])));
+    const prev = SEM.live; let li = -1, lb = -1;
+    tc.forEach((x, k) => { let v = Math.max(M[0][k], M[1][k], M[2][k]*0.95); if (prev && x.pn === prev.pn && x.si >= prev.si && x.si - prev.si <= 2) v += 0.03; if (v > lb) { lb = v; li = k; } });
+    if (li >= 0 && lb >= M_LIVE) { const x = tc[li]; SEM.live = { pn:x.pn, si:x.si, c:x.c, at:Date.now() }; }
   } catch(e){}
-  semBusy = false;
+  mBusy = false;
   analyze();
-  if (semAgain) { const f = semAgain; semAgain = null; semLiveSoon(f); }
+  if (mAgain) { const f = mAgain; mAgain = null; matchLiveSoon(f); }
 }
 let semFullT = 0;
-function semFullSoon(){ clearTimeout(semFullT); semFullT = setTimeout(semFull, 600); }
+function semFullSoon(){ clearTimeout(semFullT); semFullT = setTimeout(semFull, 500); }
 async function semFull(){
-  if (SEM.state !== "ready") return;
-  const ts = targetSents(); const w = wordsOf($("txt").value);
-  try {
-    await semPrepare();
-    const wins = []; for (let i = 0; i < w.length; i += 7) { wins.push(w.slice(i, i + 14).join(" ")); if (i + 14 >= w.length) break; }
-    const E = w.length >= 4 ? await embed(wins.slice(0, 600)) : [];
-    ts.forEach(x => { let m = 0; if (x.s.emb) E.forEach(e => { const v = dot(e, x.s.emb); if (v > m) m = v; }); x.s.semCov = m; });
-  } catch(e){}
+  const tc = targetChunks(); const w = wordsOf($("txt").value);
+  let M = [];
+  if (w.length >= 3) {
+    const wins = []; for (let i = 0; i < w.length; i += 4) { wins.push(w.slice(i, i + 12).join(" ")); if (i + 12 >= w.length) break; }
+    try { M = await scoreWins(tc, wins.slice(0, 900)); } catch(e){ M = []; }
+  }
+  tc.forEach(x => x.c.said = 0); M.forEach(row => markRow(tc, row));
   analyze();
 }
 
@@ -1005,36 +1041,23 @@ function analyze(){
   const P = S.pages[S.cur]; if (!P || !P.els) return;
   const full = ($("txt").value + " " + S.partial).trim();
   const toks = contentStems(full);
-  const spoken = new Set(toks), win = toks.slice(-16);
-  const semOn = SEM.state === "ready";
   const active = S.listening || document.activeElement === $("txt");
   const res = sess().r;
-  let best = null, bestScore = 0, tot = 0, got = 0;
-  activePages().forEach(pn => {
-    const Q = S.pages[pn]; if (!Q) return;
-    Q.sents.forEach((s, si) => {
-      if (s.head || !inTarget(pn, si)) return;
-      let g = 0; s.stems.forEach(st => { if (spoken.has(st)) g += Q.idf(st); });
-      s.cov = s.tot ? g/s.tot : 0;
-      tot += s.tot; got += s.tot * Math.max(Math.min(1, s.cov*1.4), semOn ? semFrac(s.semCov||0) : 0);
-      let sc = 0; const seen = new Set();
-      win.forEach((st, k) => { if (s.stems.has(st) && !seen.has(st)) { seen.add(st); sc += Q.idf(st) * (0.5 + k/win.length); } });
-      if (seen.size >= 2 && sc > bestScore) { bestScore = sc; best = { pn, si }; }
-    });
-  });
-  if (semOn && active) { if (SEM.live && Date.now() - SEM.live.at < 9000) best = { pn:SEM.live.pn, si:SEM.live.si }; semLiveSoon(full); }
-  const live = active && best && best.pn === S.cur ? best.si : -1;
+  let tot = 0, got = 0;
+  activePages().forEach(pn => { const Q = S.pages[pn]; if (!Q) return; Q.sents.forEach((s, si) => { if (s.head || !inTarget(pn, si)) return; s.cov = sentFrac(s); tot += s.tot; got += s.tot * s.cov; }); });
+  if (active && full) matchLiveSoon(full);
+  const L = active && SEM.live && Date.now() - SEM.live.at < 9000 ? SEM.live : null;
   const para = S.mode === "para";
-  P.sents.forEach((s, si) => { if (!s.els) return; const inT = !s.head && inTarget(S.cur, si); s.els.forEach(el => {
-    el.classList.toggle("live", si === live);
-    el.classList.toggle("touched", !res && si !== live && inT && isCovered(s));
-    el.classList.toggle("tgt", para && inT && !res);
-  }); });
-  if (multi() && active && best && best.pn !== S.cur) {
-    if (followCand === best.pn) followHits++; else { followCand = best.pn; followHits = 1; }
-    if (followHits >= 2) { followHits = 0; showPage(best.pn); return; }
+  P.sents.forEach((s, si) => {
+    const inT = !s.head && inTarget(S.cur, si);
+    if (s.els) s.els.forEach(el => { el.classList.toggle("tgt", para && inT && !res); el.classList.remove("live", "touched"); });
+    (s.chunks || []).forEach(c => c.els && c.els.forEach(el => { el.classList.toggle("said", inT && c.said > 0); el.classList.toggle("live", !!L && L.c === c); }));
+  });
+  if (multi() && L && L.pn !== S.cur) {
+    if (followCand === L.pn) followHits++; else { followCand = L.pn; followHits = 1; }
+    if (followHits >= 2) { followHits = 0; showPage(L.pn); return; }
   } else followHits = 0;
-  if (live >= 0 && active && live !== lastFollow) { lastFollow = live; const el = P.sents[live].els[0]; if (el) followTo(el); }
+  if (L && L.pn === S.cur && L.c !== lastFollow) { lastFollow = L.c; const el = L.c.els && L.c.els[0]; if (el) followTo(el); }
   if (!active) lastFollow = -1;
   const pct = tot ? Math.round(100*got/tot) : 0;
   $("covLbl").textContent = pct + "%"; $("covBar").style.width = pct + "%";
@@ -1053,9 +1076,9 @@ function updateTarget(){
     const c = chapterOf(x ? x.a[0] : S.cur);
     const list = c ? secCache[S.key + ":" + c.a + "-" + Math.min(c.b, c.a + MAX_CHAPTER - 1)] : null;
     (list || []).forEach((y, i) => { const o = document.createElement("option"); o.value = i; o.textContent = y.title + "  (p. " + y.a[0] + (y.b[0] > y.a[0] ? "–" + y.b[0] : "") + ")"; if (sameSec(x, y)) o.selected = true; sel.appendChild(o); });
-    sel.hidden = !list || list.length < 2;
+    sel.hidden = true;
     $("tgtTitle").textContent = x ? x.title : "Paragrafo";
-    $("tgtSub").textContent = x ? (c && S.saved.chapters ? c.title + " · " : "") + (x.a[0] === x.b[0] ? "pagina " + x.a[0] : "pagine " + x.a[0] + "–" + x.b[0]) : "";
+    $("tgtSub").textContent = (x ? (x.a[0] === x.b[0] ? "Pagina " + x.a[0] : "Pagine " + x.a[0] + "–" + x.b[0]) + " · " : "") + "tocca un altro paragrafo sulla pagina per cambiarlo";
   } else if (S.mode === "page") {
     sel.hidden = true;
     $("tgtTitle").textContent = "Pagina " + S.cur;
@@ -1091,6 +1114,7 @@ function useRange(a, b){
 async function applyMode(load){
   const ch = multi();
   $("mPage").setAttribute("aria-pressed", String(S.mode === "page")); $("mChap").setAttribute("aria-pressed", String(S.mode === "chapter")); $("mPar").setAttribute("aria-pressed", String(S.mode === "para"));
+  document.body.classList.toggle("pick", S.mode === "para");
   if (S.mode === "para") { if (!S.saved.s || load) await pickSectionKeep(); }
   if (!S.listening) $("recSub").textContent = ch ? "Parla liberamente: la pagina ti segue." : "Spiega con parole tue, come all'esame.";
   $("covName").textContent = S.mode === "chapter" ? "Capitolo" : S.mode === "para" ? "Paragrafo" : "Pagina";
@@ -1115,6 +1139,19 @@ function setMode(m){
 $("mPage").addEventListener("click", () => setMode("page"));
 $("mChap").addEventListener("click", () => setMode("chapter"));
 $("mPar").addEventListener("click", () => setMode("para"));
+$("sheet").addEventListener("click", async e => {
+  if (S.mode !== "para" || S.listening) return;
+  const P = S.pages[S.cur]; if (!P || !P.els) return;
+  const R = $("sheet").getBoundingClientRect(); const x = (e.clientX - R.left) / R.width, y = (e.clientY - R.top) / R.height;
+  const si = P.sents.findIndex(s => s.rects.some(r => x >= r.l - 0.015 && x <= r.l + r.w + 0.015 && y >= r.t - r.h*0.25 && y <= r.t + r.h*1.25));
+  if (si < 0) return;
+  const c = chapterOf(S.cur) || { title:"", a:1, b:S.n };
+  const list = await sectionsOf({ title:c.title, a:c.a, b:Math.min(c.b, c.a + MAX_CHAPTER - 1) });
+  const k = S.cur*1e5 + si;
+  const y2 = list.find(z => k >= z.a[0]*1e5 + z.a[1] && k <= z.b[0]*1e5 + z.b[1]); if (!y2 || sameSec(S.saved.s, y2)) return;
+  saveText(); S.saved.s = { a:y2.a, b:y2.b, title:y2.title }; store();
+  await applyMode(true);
+});
 async function pickSectionKeep(){
   const x = S.saved.s;
   const c = chapterOf(x ? x.a[0] : S.cur) || { title:"", a:1, b:S.n };
@@ -1201,13 +1238,13 @@ function localEval(pns, transcript){
   pns.forEach(pn => { const P = S.pages[pn]; P.sents.forEach((s, si) => {
     if (s.head || !inTarget(pn, si)) return;
     let g = 0; s.stems.forEach(st => { if (said.has(st)) g += P.idf(st); });
-    const c = s.tot ? g/s.tot : 0, m = s.semCov || 0;
+    const f = sentFrac(s);
     const tipo = s.tot > 6 ? "nozione" : "contorno";
-    let stato = sem ? (m >= 0.6 || c >= 0.6 ? "ok" : m >= 0.47 || c >= 0.3 ? "part" : "miss") : (c >= 0.5 ? "ok" : c >= 0.22 ? "part" : "miss");
+    let stato = f >= 0.6 ? "ok" : f >= 0.25 ? "part" : "miss";
     if (stato === "miss" && tipo === "contorno") stato = "skip";
     const miss = (s.text.match(WORD_RE)||[]).filter(w => norm(w).length > 5 && !STOP.has(norm(w)) && !said.has(stem(w))).slice(0,3);
     concetti.push({ titolo: s.text.length > 64 ? s.text.slice(0, 60).replace(/\s+\S*$/,"") + "…" : s.text, tipo, stato,
-      commento: stato === "ok" ? "Hai usato le parole chiave di questa frase." : miss.length ? "Non hai nominato: " + miss.join(", ") + "." : "Riprendi questa parte con più dettagli.", refs: [[pn, si]] });
+      commento: stato === "ok" ? "Hai espresso questo concetto." : stato === "part" ? (miss.length ? "Potresti aggiungere: " + miss.join(", ") + "." : "Potresti spiegarlo meglio.") : miss.length ? "Non l'hai detto: riguarda " + miss.join(", ") + "." : "Non l'hai detto.", refs: [[pn, si]] });
   }); });
   return { concetti, voto: votoDa(concetti), sintesi: (sem ? "Stima automatica: confronta il significato di quello che hai detto con il testo, ma non sa dire se un concetto è sbagliato." : "Stima automatica basata sulle parole: non capisce il significato né trova gli errori.") + EVAL_HINT, ai:false };
 }
@@ -1245,7 +1282,10 @@ Regole di giudizio:
   "miss" = una nozione non detta
   "err" = detto qualcosa di sbagliato o in contraddizione con il testo
   "skip" = un contorno non detto (usalo solo per il tipo "contorno")
-- Commento per lo studente, dai del tu, massimo 28 parole, concreto: cosa manca, cosa correggere, o cosa ha fatto bene. Per "skip" scrivi in breve cosa avrebbe potuto aggiungere.
+- Commento per lo studente, dai del tu, massimo 30 parole, concreto e legato a quel concetto:
+  per "top" e "ok" spiega PERCHÉ l'ha detto bene (cosa ha colto, quale collegamento ha fatto);
+  per "part" e "skip" spiega COSA potrebbe aggiungere per completarlo;
+  per "miss" spiega cosa è mancato; per "err" spiega cosa ha detto di sbagliato e qual è la versione corretta.
 - VOTO: è un esame orale universitario. Dai un voto in trentesimi come un professore italiano, giudicando la QUALITÀ della risposta nel suo insieme, non contando quante frasi ha detto. Considera cinque criteri:
   correttezza = nessun errore concettuale; un errore grave su una nozione centrale porta sotto il 24 anche se il resto è completo;
   completezza = copre le nozioni centrali (non i dettagli di contorno);
@@ -1283,7 +1323,7 @@ $("evalBtn").addEventListener("click", async () => {
   saveText();
   const se = sess(); const transcript = $("txt").value.trim(); const pns = activePages();
   for (const pn of pns) await prepPage(pn);
-  if (SEM.state === "ready") { clearTimeout(semFullT); await semFull(); }
+  clearTimeout(semFullT); await semFull();
   $("evalBtn").disabled = true;
   $("fbBody").innerHTML = '<div class="thinking"><span class="spin"></span>' + (pns.length > 1 ? "Confronto il tuo discorso con tutte le pagine…" : "Confronto quello che hai detto con la pagina…") + '</div>';
   if (window.matchMedia("(max-width:1040px)").matches) $("fbCard").scrollIntoView({block:"start", behavior:"smooth"});
@@ -1334,16 +1374,25 @@ function renderResult(animate){
   box.appendChild(distBar(r.concetti));
   if (r.sintesi) { const p = document.createElement("p"); p.className = "summary"; p.textContent = r.sintesi; box.appendChild(p); }
   const list = document.createElement("div"); list.className = "fbl";
-  cs.forEach((c, k) => {
-    const b = document.createElement("button"); b.className = "pop " + c.stato + (animate ? " enter" : "");
-    if (animate) b.style.animationDelay = Math.min(k*60, 1000) + "ms";
-    b.dataset.i = c.i;
-    b.innerHTML = `<span class="n bg-${c.stato}">${c.i+1}</span><span class="h"><span></span><span class="imp"></span></span><span class="tt"></span><span class="cm"></span>`;
-    b.querySelector(".h span").textContent = LBL[c.stato];
-    b.querySelector(".imp").textContent = (multi() ? "p. " + c.refs[0][0] + " · " : "") + c.tipo;
-    b.querySelector(".tt").textContent = c.titolo; b.querySelector(".cm").textContent = c.commento;
-    b.addEventListener("click", () => focusConcept(c.i, true));
-    list.appendChild(b);
+  const G3 = [["ok", ["top","ok"], "Detto bene", "perché va bene"], ["part", ["part","skip"], "Da approfondire", "cosa potresti aggiungere"], ["miss", ["err","miss"], "Sbagliato o mancante", "cosa correggere"]];
+  let k = 0;
+  G3.forEach(([cls, sts, lab, sub]) => {
+    const items = cs.filter(c => sts.includes(c.stato)); if (!items.length) return;
+    const g = document.createElement("div"); g.className = "grp";
+    const h = document.createElement("div"); h.className = "grp-h"; h.innerHTML = '<span class="d bg-' + cls + '"></span><span></span><span class="k"></span><span class="s"></span>';
+    h.children[1].textContent = lab; h.querySelector(".k").textContent = items.length; h.querySelector(".s").textContent = sub; g.appendChild(h);
+    items.forEach(c => {
+      const b = document.createElement("button"); b.className = "pop " + c.stato + (animate ? " enter" : "");
+      if (animate) b.style.animationDelay = Math.min((k++)*60, 1000) + "ms";
+      b.dataset.i = c.i;
+      b.innerHTML = '<span class="h"><span class="tt"></span><span class="imp"></span></span><span class="cm"></span>';
+      b.querySelector(".tt").textContent = c.titolo;
+      b.querySelector(".imp").textContent = (c.stato === "err" ? "sbagliato" : c.stato === "miss" ? "mancante" : "") + (multi() ? (c.stato === "err" || c.stato === "miss" ? " · " : "") + "p. " + c.refs[0][0] : "");
+      b.querySelector(".cm").textContent = c.commento;
+      b.addEventListener("click", () => focusConcept(c.i, true));
+      g.appendChild(b);
+    });
+    list.appendChild(g);
   });
   box.appendChild(list);
   $("fbBody").textContent = ""; $("fbBody").appendChild(box);
@@ -1352,17 +1401,12 @@ function renderResult(animate){
     const here = c.refs.filter(([pn]) => pn === S.cur); if (!here.length) return;
     const rects = [];
     here.forEach(([, si]) => { const s = P.sents[si]; if (!s) return; if (c.stato !== "skip") s.els.forEach(el => el.classList.add(c.stato)); rects.push(...s.rects); });
-    if (!rects.length) return;
+    if (!rects.length || c.stato === "skip") return;
     const left = Math.min(...rects.map(x => x.l)), top = Math.min(...rects.map(x => x.t)), bottom = Math.max(...rects.map(x => x.t + x.h));
     const x = Math.max(0.02, left - 0.028);
     const bar = document.createElement("i"); bar.className = "mbar bg-" + c.stato + (c.stato === "skip" ? " skip" : "");
     bar.style.left = (x*100) + "%"; bar.style.top = (top*100) + "%"; bar.style.height = ((bottom-top)*100) + "%";
     marks.appendChild(bar);
-    const pin = document.createElement("button"); pin.className = "pin bg-" + c.stato; pin.textContent = i+1;
-    pin.style.left = Math.max(1.8, (x - 0.022)*100) + "%"; pin.style.top = (top*100) + "%";
-    pin.setAttribute("aria-label", LBL[c.stato] + ": " + c.titolo);
-    pin.addEventListener("click", () => focusConcept(i, false));
-    marks.appendChild(pin);
   });
 }
 async function focusConcept(i, fromCard){
