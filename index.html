@@ -1,0 +1,1500 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="referrer" content="no-referrer">
+<title>Ripasso ad alta voce</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: app di lettura a tre colonne su fondo nero — indice (capitoli + miniature), pagina bianca al centro, sessione di ripasso a destra.
+   Sotto i 1200px l'indice diventa un cassetto; sotto i 1040px la sessione scende e i controlli restano ancorati in basso.
+   Scelta voluta: un solo tema scuro, la pagina resta carta bianca. */
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --rail:#0e0e10; --surface:#141416; --surface-2:#1c1c1f; --surface-3:#242428; --fg:#ededef; --muted:#a1a1aa; --faint:#71717a; --line:#232326; --line-2:#323237;
+  --pri:#fafafa; --on-pri:#0a0a0b; --accent:#f5d547; --focus:#8ab4ff;
+  --c-top:#0b6b3a; --c-ok:#2f9e5b; --c-part:#e8850c; --c-miss:#e03131; --c-err:#8f1d1d; --c-skip:#8a8f99;
+  --mk-live:#fff1a1; --mk-word:#ffd84d; --mk-touch:#eef0f4; --mk-hit:#c9d4ff;
+  --mk-top:#a3e2bb; --mk-ok:#d8f6e1; --mk-part:#ffe0b8; --mk-miss:#ffd6d6; --mk-err:#efb3b3;
+  --t-top:#4ade80; --t-ok:#86efac; --t-part:#fdba74; --t-miss:#f87171; --t-err:#e8807a; --t-skip:#a1a1aa;
+  --sh-2:0 1px 2px rgba(0,0,0,.4),0 16px 40px -16px rgba(0,0,0,.8);
+  --sh-page:0 0 0 1px rgba(255,255,255,.04),0 30px 60px -30px rgba(0,0,0,.9);
+  --f:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bar-h:56px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg)}
+body{color:var(--fg);font-family:var(--f);font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.ico{width:16px;height:16px;flex:none}
+
+/* ---------- barra ---------- */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;height:var(--bar-h);background:rgba(10,10,11,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:.6rem;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:center;gap:.5rem;font-weight:600;font-size:.95rem;letter-spacing:-.01em;flex:none}
+.brand i{width:10px;height:10px;border-radius:3px;background:var(--accent);display:block}
+.bar .railbtn{display:none}
+.doc{display:flex;align-items:center;gap:.4rem;min-width:0;flex:0 1 auto;color:var(--muted);font-size:.85rem}
+.doc::before{content:"/";color:var(--line-2);margin-right:.2rem}
+.doc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{position:relative;flex:1 1 260px;max-width:420px;margin:0 auto}
+.search input{width:100%;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);padding:0 3rem 0 2.1rem;font-size:.85rem}
+.search input::placeholder{color:var(--faint)}
+.search input:not(:placeholder-shown) ~ kbd{display:none}
+.search input:focus{border-color:var(--line-2);outline:none;background:var(--surface-2)}
+.search .ico{position:absolute;left:.7rem;top:9px;color:var(--faint)}
+.search kbd{position:absolute;right:.5rem;top:7px;font:500 .7rem var(--f);color:var(--faint);border:1px solid var(--line-2);border-radius:5px;padding:.05rem .35rem}
+.results{position:absolute;top:40px;left:0;right:0;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--sh-2);max-height:min(60vh,460px);overflow:auto;padding:.3rem;z-index:50}
+.res{display:flex;gap:.7rem;align-items:baseline;width:100%;text-align:left;border:0;background:none;border-radius:7px;padding:.5rem .6rem;font-size:.84rem;color:var(--muted)}
+.res:hover,.res.sel{background:var(--surface-3);color:var(--fg)}
+.res b.pn{flex:none;font-size:.7rem;font-weight:600;color:var(--fg);background:var(--surface-3);border:1px solid var(--line-2);border-radius:5px;padding:.05rem .35rem;font-variant-numeric:tabular-nums}
+.res mark{background:var(--accent);color:#0a0a0b;border-radius:2px;padding:0 .1em}
+.res-empty{padding:.7rem;color:var(--muted);font-size:.84rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);height:34px;padding:0 .8rem;font-weight:500;font-size:.84rem;white-space:nowrap;flex:none;transition:background .12s,border-color .12s}
+.btn:hover:not(:disabled){background:var(--surface-2);border-color:#45454c}
+.btn.primary{background:var(--pri);border-color:var(--pri);color:var(--on-pri);font-weight:600}
+.btn.primary:hover:not(:disabled){background:#d9d9dc;border-color:#d9d9dc}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover:not(:disabled){background:var(--surface-2)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary:disabled{background:var(--surface-3);border-color:var(--surface-3);color:var(--faint);opacity:1}
+.btn.icon{width:34px;padding:0}
+#file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* ---------- impianto ---------- */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr) 380px;align-items:start;min-height:calc(100vh - var(--bar-h))}
+.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--bar-h));height:calc(100vh - var(--bar-h) - env(safe-area-inset-top,0px));overflow:auto;background:var(--rail);border-right:1px solid var(--line);padding:1rem .7rem 2rem max(.7rem,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:.75rem;scrollbar-width:thin}
+.desk{min-width:0;padding:1.75rem max(16px,env(safe-area-inset-right,0px)) 5rem max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:1rem}
+.side{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--bar-h));height:calc(100vh - var(--bar-h) - env(safe-area-inset-top,0px));overflow:auto;border-left:1px solid var(--line);background:var(--rail);display:flex;flex-direction:column;scrollbar-width:thin}
+
+/* ---------- indice ---------- */
+.rail-h{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:0 .35rem}
+.eyebrow{font-size:.7rem;color:var(--faint);font-weight:500}
+.linkbtn{border:0;background:none;padding:.2rem .4rem;border-radius:6px;color:var(--muted);font-weight:500;font-size:.75rem}
+.linkbtn:hover{background:var(--surface-2);color:var(--fg)}
+.linkbtn.strong{color:var(--fg);background:var(--surface-3)}
+.note{font-size:.78rem;color:var(--muted);padding:.6rem .65rem;border-radius:8px;background:var(--surface);border:1px solid var(--line);display:flex;gap:.5rem;align-items:flex-start;line-height:1.45}
+.note .spin{margin-top:2px}
+.chap{display:flex;flex-direction:column;gap:.45rem;border-radius:10px;padding:.25rem}
+.chap.sel{background:var(--surface)}
+.chap-h{display:flex;align-items:flex-start;gap:.55rem;border:0;background:none;text-align:left;padding:.4rem .45rem;border-radius:7px;width:100%;color:var(--muted)}
+.chap-h:hover{background:var(--surface-2);color:var(--fg)}
+.chap.sel .chap-h{color:var(--fg)}
+.chap-h .t{font-weight:500;font-size:.82rem;line-height:1.35;flex:1;min-width:0}
+.chap-h .r{font-size:.7rem;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:.12rem}
+.thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;padding:0 .4rem .45rem}
+.th{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:.3rem;align-items:stretch;text-align:center}
+.th .pv{position:relative;aspect-ratio:210/297;background:#fff;border-radius:3px;outline:1px solid var(--line-2);overflow:hidden;transition:outline-color .12s}
+.th .pv canvas{width:100%;height:100%;display:block}
+.th:hover .pv{outline-color:#6b6b73}
+.th.cur .pv{outline:2px solid var(--accent);outline-offset:2px}
+.th .lab{font-size:.68rem;color:var(--faint);font-variant-numeric:tabular-nums}
+.th.cur .lab{color:var(--fg)}
+.th .dist{position:absolute;left:4px;right:4px;bottom:4px;height:4px}
+.ed{display:flex;flex-direction:column;gap:.45rem}
+.ed-cols,.ed-row{display:grid;grid-template-columns:minmax(0,1fr) 54px 26px;gap:.35rem;align-items:center}
+.ed-cols{font-size:.68rem;color:var(--faint);padding:0 .1rem}
+.ed-row input{min-width:0;height:32px;border:1px solid var(--line-2);border-radius:7px;background:var(--surface);padding:0 .5rem;font-size:.8rem}
+.ed-row input:focus{outline:none;border-color:#55555c}
+.ed-row input[type=number]{font-variant-numeric:tabular-nums;text-align:center;padding:0 .2rem}
+.ed-row button{width:26px;height:26px;border-radius:6px;border:0;background:none;color:var(--faint);display:grid;place-items:center}
+.ed-row button:hover{background:var(--surface-2);color:var(--t-miss)}
+.ed-actions{display:flex;gap:.35rem;margin-top:.2rem}
+.ed-actions .btn{flex:1;height:32px;font-size:.8rem}
+
+/* ---------- pagina ---------- */
+.sheet{position:relative;isolation:isolate;width:100%;max-width:820px;background:#fff;border-radius:2px;box-shadow:var(--sh-page);overflow:hidden}
+.sheet canvas{display:block;width:100%;height:auto;position:relative;z-index:1;mix-blend-mode:multiply}
+.layer{position:absolute;inset:0;pointer-events:none}
+.layer i{position:absolute;display:block}
+.mk{border-radius:3px 6px 4px 7px / 6px 3px 7px 4px;transition:background-color .4s ease,opacity .4s ease;opacity:0}
+.mk.touched{background:var(--mk-touch);opacity:1}
+.mk.live{background:var(--mk-live);opacity:1}
+.mk.top{background:var(--mk-top);opacity:1}
+.mk.ok{background:var(--mk-ok);opacity:1}
+.mk.part{background:var(--mk-part);opacity:1}
+.mk.miss{background:var(--mk-miss);opacity:1}
+.mk.err{background:var(--mk-err) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4' viewBox='0 0 8 4'%3E%3Cpath d='M0 3 Q2 0 4 3 T8 3' fill='none' stroke='%238f1d1d' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x left bottom/8px 4px;opacity:1}
+.mk.focus{box-shadow:0 0 0 2px rgba(10,10,11,.55)}
+.wd{background:var(--mk-word);border-radius:3px 5px 3px 6px;clip-path:inset(0 100% 0 0);opacity:0}
+.wd.recent{opacity:1;clip-path:inset(0 0 0 0);transition:clip-path .35s ease-out}
+.hit{background:var(--mk-hit);border-radius:3px}
+@media (prefers-reduced-motion:no-preference){.hit{animation:hitp 1.2s ease-in-out 2}}
+@keyframes hitp{50%{background:#9fb1ff}}
+@media (prefers-reduced-motion:reduce){.wd.recent{transition:none}}
+.marks{position:absolute;inset:0;z-index:2;pointer-events:none}
+.mbar{position:absolute;width:4px;border-radius:2px;margin-left:-2px}
+.mbar.skip{background:repeating-linear-gradient(to bottom,var(--c-skip) 0 4px,transparent 4px 8px)!important}
+.pin{position:absolute;pointer-events:auto;width:22px;height:22px;transform:translate(-50%,-2px);border-radius:50%;border:2px solid #fff;font:700 .66rem/18px var(--f);text-align:center;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0}
+.pin:hover{transform:translate(-50%,-2px) scale(1.12)}
+@media (max-width:560px){.pin{width:18px;height:18px;font-size:.6rem;line-height:14px}.mbar{width:3px}}
+.bg-top{background:var(--c-top)}.bg-ok{background:var(--c-ok)}.bg-part{background:var(--c-part)}.bg-miss{background:var(--c-miss)}.bg-err{background:var(--c-err)}.bg-skip{background:var(--c-skip)}
+.loading{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:#fff;color:#52525b;font-weight:500;padding:1rem;text-align:center;min-height:300px}
+.pager{position:sticky;bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:10;display:flex;align-items:center;gap:.15rem;background:rgba(20,20,22,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--sh-2);padding:.25rem}
+.pager button{width:32px;height:32px;border-radius:7px;border:0;background:transparent;display:grid;place-items:center;color:var(--muted)}
+.pager button:hover:not(:disabled){background:var(--surface-3);color:var(--fg)}
+.pager button:disabled{opacity:.3;cursor:default}
+.pager .goto{display:flex;align-items:center;gap:.35rem;font-size:.8rem;color:var(--faint);font-variant-numeric:tabular-nums;padding:0 .25rem}
+.pager input{width:2.9rem;height:28px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface-2);text-align:center;font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
+.pager .sep{width:1px;height:18px;background:var(--line-2);margin:0 .25rem}
+.pager .cname{font-size:.78rem;color:var(--muted);max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 .4rem}
+
+/* ---------- sessione ---------- */
+.sec{padding:1.1rem 1.15rem;display:flex;flex-direction:column;gap:.9rem;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+h2{font-weight:600;font-size:.95rem;margin:0;letter-spacing:-.01em}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;border-radius:6px;height:30px;font-weight:500;font-size:.82rem;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface-3);color:var(--fg)}
+.target{display:flex;flex-direction:column;gap:.15rem;padding:0 .1rem}
+.target b{font-size:.95rem;font-weight:600;letter-spacing:-.01em}
+.target span{font-size:.78rem;color:var(--faint);font-variant-numeric:tabular-nums}
+.target select{margin-top:.4rem;width:100%;height:34px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);font-size:.84rem;padding:0 .5rem}
+.rec{display:flex;align-items:center;gap:.9rem;padding:.2rem 0}
+.mic{position:relative;flex:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--pri);color:var(--on-pri);display:grid;place-items:center;transition:transform .15s,background .15s}
+.mic:hover{transform:scale(1.04)}
+.mic .ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--c-miss);opacity:0}
+.mic.on{background:var(--c-miss);color:#fff}
+@media (prefers-reduced-motion:no-preference){.mic.on .ring{animation:ring 1.8s ease-out infinite}.mic.on .ring+.ring{animation-delay:.9s}}
+@keyframes ring{from{transform:scale(1);opacity:.6}to{transform:scale(1.6);opacity:0}}
+.rec .rt{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.rec strong{font-size:.92rem;font-weight:600}
+.rec span{font-size:.8rem;color:var(--muted)}
+.said{display:flex;flex-direction:column;gap:.4rem}
+.said-h{display:flex;justify-content:space-between;align-items:baseline}
+.said textarea{width:100%;min-height:120px;max-height:260px;resize:vertical;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:.7rem .8rem;font-size:.88rem;line-height:1.6;color:var(--fg)}
+.said textarea::placeholder{color:var(--faint)}
+.said textarea:focus{outline:none;border-color:var(--line-2);background:var(--surface-2)}
+@media (pointer:coarse){.said textarea{font-size:16px!important}}
+.partial{font-size:.84rem;color:var(--accent);font-style:italic;min-height:1.2em}
+.meter{display:flex;align-items:center;gap:.7rem;font-size:.76rem;color:var(--faint)}
+.track{flex:1;height:4px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.track div{height:100%;width:0;background:var(--fg);border-radius:99px;transition:width .4s}
+.meter b{color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums;min-width:2.4rem;text-align:right}
+.actions{display:grid;grid-template-columns:1fr auto;gap:.5rem}
+.actions .btn{height:40px}
+.chip{display:inline-flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:500;color:var(--faint)}
+.chip .d{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.chip.on .d{background:#4ade80}
+.small{font-size:.76rem;color:var(--faint)}
+.empty{font-size:.84rem;color:var(--muted);margin:0;line-height:1.55}
+
+/* ---------- risultati ---------- */
+.res-h{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.score{display:flex;align-items:flex-end;gap:1rem}
+.grade{font-weight:600;font-size:2.6rem;line-height:.9;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.grade small{font-size:.9rem;color:var(--faint);font-weight:500;letter-spacing:0}
+.score .meta{display:flex;flex-direction:column;gap:.15rem;font-size:.76rem;color:var(--muted);padding-bottom:.1rem}
+.dist{display:flex;height:6px;border-radius:99px;overflow:hidden;gap:2px}
+.dist span{display:block;height:100%}
+.dist.none{background:var(--surface-3)}
+.summary{font-size:.86rem;margin:0;line-height:1.6;color:var(--fg)}
+.fbl{display:flex;flex-direction:column;gap:.4rem}
+.pop{text-align:left;width:100%;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:.65rem .75rem .7rem;display:grid;grid-template-columns:auto 1fr;column-gap:.65rem;row-gap:.1rem;font-size:.83rem;transition:border-color .12s,background .12s}
+.pop:hover,.pop.focus{background:var(--surface-2);border-color:var(--line-2)}
+.pop .n{grid-row:span 3;width:22px;height:22px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:.66rem;font-weight:700;margin-top:1px}
+.pop .h{display:flex;align-items:center;gap:.5rem;font-size:.72rem;font-weight:600}
+.pop .imp{margin-left:auto;font-weight:500;color:var(--faint);white-space:nowrap}
+.pop .tt{font-weight:500;color:var(--fg)}
+.pop .cm{color:var(--muted);line-height:1.5}
+.pop.top .h{color:var(--t-top)}.pop.ok .h{color:var(--t-ok)}.pop.part .h{color:var(--t-part)}.pop.miss .h{color:var(--t-miss)}.pop.err .h{color:var(--t-err)}.pop.skip .h{color:var(--t-skip)}
+@media (prefers-reduced-motion:no-preference){.pop.enter{animation:rise .4s cubic-bezier(.2,.8,.2,1) both}}
+@keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:.45rem .8rem;font-size:.74rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:.5rem}
+.sw{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.thinking{display:flex;align-items:center;gap:.6rem;color:var(--muted);font-size:.84rem}
+.spin{width:13px;height:13px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--fg);flex:none}
+@media (prefers-reduced-motion:no-preference){.spin{animation:sp .8s linear infinite}}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- valutazione finale ---------- */
+.modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.set{max-width:520px}
+.set-intro{color:var(--muted);font-size:.86rem;line-height:1.5;margin:0}
+.fld{display:flex;flex-direction:column;gap:.4rem}
+.fld-h{font-size:.84rem;color:var(--muted)} .fld-h b{color:var(--fg);font-weight:600}
+.fld-row{display:flex;gap:.4rem}
+.fld-row input{flex:1;min-width:0;height:40px;border:1px solid var(--line-2);border-radius:8px;background:var(--bg);padding:0 .7rem;font:500 .9rem var(--f);color:var(--fg)}
+.fld-row input:focus{outline:none;border-color:#55555c}
+@media (pointer:coarse){.fld-row input{font-size:16px}}
+.fld-s{font-size:.76rem;color:var(--faint)} .fld-s a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.eye{height:40px;font-size:.78rem}
+.set-st{font-size:.82rem;color:var(--muted);min-height:1.2em;display:flex;flex-direction:column;gap:.25rem}
+.set-st .ok{color:#4ade80} .set-st .ko{color:#f87171}
+.claudebtn{height:30px;font-size:.78rem;padding:0 .65rem} .handoff{margin-bottom:.9rem}
+.sheet-m{background:var(--surface);border:1px solid var(--line-2);border-radius:14px;max-width:620px;width:100%;max-height:100%;overflow:auto;box-shadow:var(--sh-2);padding:1.5rem;display:flex;flex-direction:column;gap:1.1rem}
+.sheet-m h3{font-size:1.35rem;font-weight:600;margin:0;letter-spacing:-.02em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.5rem}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:.8rem .9rem}
+.kpi .v{font-weight:600;font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1.1;letter-spacing:-.03em}
+.kpi .k{font-size:.74rem;color:var(--faint)}
+.todo{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.todo li{display:flex;gap:.6rem;align-items:baseline;font-size:.85rem;border-bottom:1px solid var(--line);padding:.55rem 0}
+.todo .tag{flex:none;font-size:.66rem;font-weight:600;padding:.12rem .45rem;border-radius:5px;color:#fff}
+.todo .p{margin-left:auto;color:var(--faint);font-size:.74rem;white-space:nowrap}
+
+/* ---------- tastiera iPad ---------- */
+.kbar{display:none;align-items:center;gap:.4rem}
+.kbar .lbl{font-size:.78rem;font-weight:500;color:var(--muted);margin-right:auto;display:flex;align-items:center;gap:.45rem;min-width:0}
+.kbar .lbl .dot{width:7px;height:7px;border-radius:50%;background:var(--c-miss);flex:none}
+@media (prefers-reduced-motion:no-preference){.kbar .lbl .dot{animation:blink 1.4s ease-in-out infinite}}
+@keyframes blink{50%{opacity:.25}}
+.kbar button{width:38px;height:38px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);display:grid;place-items:center;flex:none}
+.kbar .done{width:auto;padding:0 .9rem;font-weight:600;font-size:.84rem;background:var(--pri);color:var(--on-pri);border-color:var(--pri)}
+
+/* ---------- schermi medi e piccoli ---------- */
+.scrim{display:none}
+@media (max-width:1200px){
+  .app{grid-template-columns:minmax(0,1fr) 370px}
+  .bar .railbtn{display:inline-flex}
+  .rail{position:fixed;z-index:65;left:0;top:0;bottom:0;height:auto;width:min(290px,86vw);padding-top:calc(env(safe-area-inset-top,0px) + 1rem);transform:translateX(-104%);transition:transform .25s ease;box-shadow:var(--sh-2)}
+  body.drawer .rail{transform:none}
+  body.drawer .scrim{display:block;position:fixed;inset:0;z-index:64;background:rgba(0,0,0,.55)}
+}
+@media (max-width:1040px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;overflow:visible;border-left:0;background:transparent;padding:0 max(16px,env(safe-area-inset-right,0px)) 2rem max(16px,env(safe-area-inset-left,0px));gap:.8rem}
+  .side .sec{background:var(--rail);border:1px solid var(--line);border-radius:14px}
+  .dock{position:sticky;bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:30;box-shadow:var(--sh-2);background:var(--surface)!important;border-color:var(--line-2)!important}
+  .said textarea{min-height:66px;max-height:120px}
+  .desk{padding-bottom:1.2rem}
+  .pager{position:static}
+  .doc{display:none}
+}
+@media (max-width:640px){.bar .hide-s{display:none}.search{flex-basis:120px}.search kbd{display:none}}
+
+body.kbd .bar{display:none}
+body.kbd .dock{position:fixed;left:0;right:0;top:0;bottom:auto;z-index:45;border-radius:0 0 14px 14px;transform:translateY(var(--vv-top,0px));
+  padding:calc(env(safe-area-inset-top,0px) + .6rem) max(12px,env(safe-area-inset-right,0px)) .7rem max(12px,env(safe-area-inset-left,0px));gap:.5rem}
+body.kbd .dock > :not(.said):not(.kbar){display:none}
+body.kbd .kbar{display:flex}
+body.kbd .said-h,body.kbd .partial{display:none}
+body.kbd .said textarea{min-height:58px!important;max-height:72px!important;height:64px;resize:none}
+body.kbd .app{padding-top:calc(var(--dock-h,170px) + 4px)}
+body.kbd .pager{display:none}
+</style>
+
+<header class="bar">
+  <button class="btn ghost icon railbtn" id="railBtn" aria-label="Indice della dispensa"><svg class="ico" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h9" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
+  <div class="brand"><i></i><span class="hide-s">Ripasso</span></div>
+  <div class="doc"><span id="docName">Esempio · Biologia</span></div>
+  <div class="search" role="search">
+    <svg class="ico" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="m13.2 13.2 3.6 3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <input id="q" type="search" placeholder="Cerca nella dispensa o scrivi un numero di pagina" autocomplete="off" aria-label="Cerca nella dispensa" aria-controls="results">
+    <kbd>/</kbd>
+    <div class="results" id="results" hidden></div>
+  </div>
+  <label class="btn" for="file" title="Apri un PDF"><svg class="ico" viewBox="0 0 20 20"><path d="M10 13V3.5M6 7.5l4-4 4 4M3.5 13v3.5h13V13" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hide-s">Apri PDF</span></label>
+  <input type="file" id="file" accept="application/pdf,.pdf">
+  <button class="btn ghost icon" id="setBtn" aria-label="Impostazioni" title="Impostazioni"><svg class="ico" viewBox="0 0 20 20"><path d="M3.5 6h6M13.5 6h3M3.5 14h3M10.5 14h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="11.5" cy="6" r="2" stroke="currentColor" stroke-width="1.7" fill="none"/><circle cx="8.5" cy="14" r="2" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></button>
+  <button class="btn primary" id="finalBtn">Valutazione</button>
+</header>
+
+<div class="app">
+  <nav class="rail" id="rail" aria-label="Indice della dispensa">
+    <div class="rail-h"><span class="eyebrow">Capitoli</span><button class="linkbtn" id="editBtn">Modifica</button></div>
+    <div class="note" id="chapNote" hidden></div>
+    <div class="ed" id="editor" hidden></div>
+    <div id="toc" style="display:flex;flex-direction:column;gap:.3rem"></div>
+  </nav>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="desk">
+    <div class="sheet" id="sheet">
+      <div class="layer" id="sLayer"></div>
+      <div class="layer" id="wLayer"></div>
+      <div class="layer" id="hLayer"></div>
+      <canvas id="cv"></canvas>
+      <div class="marks" id="marks"></div>
+      <div class="loading" id="loading">Apro la dispensa…</div>
+    </div>
+    <div class="pager" role="group" aria-label="Pagine">
+      <button id="prev" aria-label="Pagina precedente"><svg class="ico" viewBox="0 0 20 20"><path d="M12.5 4 6.5 10l6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <label class="goto">Pagina <input id="goto" inputmode="numeric" aria-label="Vai alla pagina"> di <span id="nPages">–</span></label>
+      <button id="next" aria-label="Pagina successiva"><svg class="ico" viewBox="0 0 20 20"><path d="m7.5 4 6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <span class="sep"></span><span class="cname" id="cName"></span>
+    </div>
+  </main>
+
+  <aside class="side">
+    <section class="sec dock">
+      <div class="seg" role="group" aria-label="Cosa vuoi ripetere">
+        <button id="mPage" aria-pressed="true">Una pagina</button>
+        <button id="mChap" aria-pressed="false">Un capitolo</button>
+      </div>
+      <div class="target">
+        <b id="tgtTitle">Pagina 1</b><span id="tgtSub">Ripeti solo questa pagina</span>
+        <select id="chapSel" aria-label="Capitolo da ripetere" hidden></select>
+      </div>
+      <div class="rec">
+        <button class="mic" id="mic" aria-label="Inizia a ripetere">
+          <span class="ring"></span><span class="ring"></span>
+          <svg id="micIco" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        </button>
+        <div class="rt"><strong id="recTitle">Ripeti a voce</strong><span id="recSub">Spiega con parole tue, come all'esame.</span></div>
+      </div>
+      <div class="said">
+        <div class="said-h"><label class="eyebrow" for="txt">Trascrizione</label><span class="small" id="wc"></span></div>
+        <textarea id="txt" placeholder="Premi il microfono e parla: quello che dici compare qui. Puoi anche correggere o scrivere a mano."></textarea>
+        <div class="partial" id="partial" aria-live="polite"></div>
+      </div>
+      <div class="kbar" id="kbar">
+        <span class="lbl"><span class="dot"></span><span>La pagina scorre da sola</span></span>
+        <button data-k="up" aria-label="Scorri su"><svg class="ico" viewBox="0 0 20 20"><path d="M4 12.5l6-6 6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button data-k="down" aria-label="Scorri giù"><svg class="ico" viewBox="0 0 20 20"><path d="M4 7.5l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button data-k="prev" aria-label="Pagina precedente"><svg class="ico" viewBox="0 0 20 20"><path d="M12.5 4 6.5 10l6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button data-k="next" aria-label="Pagina successiva"><svg class="ico" viewBox="0 0 20 20"><path d="m7.5 4 6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button data-k="done" class="done">Fine</button>
+      </div>
+      <div class="meter"><span id="covName">Pagina</span><div class="track"><div id="covBar"></div></div><b id="covLbl">0%</b></div>
+      <div class="actions">
+        <button class="btn primary" id="evalBtn" disabled>Ho finito, valutami</button>
+        <button class="btn icon" id="resetBtn" aria-label="Ricomincia" title="Ricomincia"><svg class="ico" viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 3.5v3.2h3.2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </section>
+
+    <section class="sec" id="fbCard">
+      <div class="res-h"><h2 id="fbTitle">Risultato</h2><button class="btn claudebtn" id="aiChip" title="Copia quello che hai detto e apri il prototipo su Claude, dove la valutazione con l'AI è compresa nel tuo abbonamento"><span id="aiTxt">Valuta con Claude</span><svg class="ico" viewBox="0 0 20 20"><path d="M8 4.5H4.5v11h11V12M11.5 4.5h4v4M15.5 4.5 9 11" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div id="fbBody"></div>
+    </section>
+    <section class="sec">
+      <div class="legend" aria-label="Legenda dei colori">
+        <span><i class="sw" style="background:var(--c-top)"></i>Perfetto e collegato</span>
+        <span><i class="sw" style="background:var(--c-ok)"></i>Detto bene</span>
+        <span><i class="sw" style="background:var(--c-part)"></i>Potevi approfondire</span>
+        <span><i class="sw" style="background:var(--c-miss)"></i>Dimenticato</span>
+        <span><i class="sw" style="background:var(--c-err)"></i>Concetto sbagliato</span>
+        <span><i class="sw" style="background:transparent;border:1.5px dashed var(--c-skip)"></i>Facoltativo</span>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet-m" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem">
+      <div><div class="eyebrow" id="mEyebrow">Valutazione</div><h3 id="mTitle">Capitolo</h3></div>
+      <button class="btn" id="mClose">Chiudi</button>
+    </div>
+    <div id="mBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="setModal" hidden>
+  <form class="sheet-m set" role="dialog" aria-modal="true" aria-labelledby="setTitle" id="setForm" autocomplete="off">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem">
+      <div><div class="eyebrow">Impostazioni</div><h3 id="setTitle">Microfono</h3></div>
+      <button type="button" class="btn" id="setClose">Chiudi</button>
+    </div>
+    <p class="set-intro">Il microfono usa il riconoscimento vocale di Safari, gratis. Su iPad devono essere attivi Siri e Dettatura (Impostazioni → Generali → Tastiera → Abilita dettatura).</p>
+    <p class="set-intro" id="engineNow"></p>
+    <label class="fld"><span class="fld-h"><b>Trascrizione più precisa</b> · facoltativa</span>
+      <span class="fld-row"><input type="password" id="kDg" spellcheck="false" autocapitalize="off" placeholder="Chiave API Deepgram"><button type="button" class="btn ghost eye" data-for="kDg">Mostra</button></span>
+      <span class="fld-s">Deepgram regala un credito all'iscrizione su <a href="https://console.deepgram.com" target="_blank" rel="noopener">console.deepgram.com</a> → API Keys. La chiave resta solo su questo dispositivo. Quando il credito finisce si torna alla voce di Safari.</span></label>
+    <div class="set-st" id="setSt" aria-live="polite"></div>
+    <div style="display:flex;gap:.5rem;justify-content:space-between;flex-wrap:wrap">
+      <button type="button" class="btn" id="setTest">Prova la chiave</button>
+      <span style="display:flex;gap:.5rem"><button type="button" class="btn ghost" id="setForget">Cancella chiave</button><button type="submit" class="btn primary">Salva</button></span>
+    </div>
+  </form>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+(function(){
+"use strict";
+const SAMPLE_B64 = "JVBERi0xLjQKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiAzIDAgUiAvRjMgNCAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL0Jhc2VGb250IC9IZWx2ZXRpY2EgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgL05hbWUgL0YxIC9TdWJ0eXBlIC9UeXBlMSAvVHlwZSAvRm9udAo+PgplbmRvYmoKMyAwIG9iago8PAovQmFzZUZvbnQgL0hlbHZldGljYS1Cb2xkIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nIC9OYW1lIC9GMiAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL0Jhc2VGb250IC9UaW1lcy1Sb21hbiAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjMgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iago1IDAgb2JqCjw8Ci9Db250ZW50cyAxMSAwIFIgL01lZGlhQm94IFsgMCAwIDU5NS4yNzU2IDg0MS44ODk4IF0gL1BhcmVudCAxMCAwIFIgL1Jlc291cmNlcyA8PAovRm9udCAxIDAgUiAvUHJvY1NldCBbIC9QREYgL1RleHQgL0ltYWdlQiAvSW1hZ2VDIC9JbWFnZUkgXQo+PiAvUm90YXRlIDAgL1RyYW5zIDw8Cgo+PiAKICAvVHlwZSAvUGFnZQo+PgplbmRvYmoKNiAwIG9iago8PAovQ29udGVudHMgMTIgMCBSIC9NZWRpYUJveCBbIDAgMCA1OTUuMjc1NiA4NDEuODg5OCBdIC9QYXJlbnQgMTAgMCBSIC9SZXNvdXJjZXMgPDwKL0ZvbnQgMSAwIFIgL1Byb2NTZXQgWyAvUERGIC9UZXh0IC9JbWFnZUIgL0ltYWdlQyAvSW1hZ2VJIF0KPj4gL1JvdGF0ZSAwIC9UcmFucyA8PAoKPj4gCiAgL1R5cGUgL1BhZ2UKPj4KZW5kb2JqCjcgMCBvYmoKPDwKL0NvbnRlbnRzIDEzIDAgUiAvTWVkaWFCb3ggWyAwIDAgNTk1LjI3NTYgODQxLjg4OTggXSAvUGFyZW50IDEwIDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdCj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iago4IDAgb2JqCjw8Ci9QYWdlTW9kZSAvVXNlTm9uZSAvUGFnZXMgMTAgMCBSIC9UeXBlIC9DYXRhbG9nCj4+CmVuZG9iago5IDAgb2JqCjw8Ci9BdXRob3IgKFwoYW5vbnltb3VzXCkpIC9DcmVhdGlvbkRhdGUgKEQ6MjAyNjExMjYxNTI2NTMrMDAnMDAnKSAvQ3JlYXRvciAoXCh1bnNwZWNpZmllZFwpKSAvS2V5d29yZHMgKCkgL01vZERhdGUgKEQ6MjAyNjExMjYxNTI2NTMrMDAnMDAnKSAvUHJvZHVjZXIgKFJlcG9ydExhYiBQREYgTGlicmFyeSAtIFwob3BlbnNvdXJjZVwpKSAKICAvU3ViamVjdCAoXCh1bnNwZWNpZmllZFwpKSAvVGl0bGUgKERpc3BlbnNhIGRpIGVzZW1waW8gLSBCaW9sb2dpYSkgL1RyYXBwZWQgL0ZhbHNlCj4+CmVuZG9iagoxMCAwIG9iago8PAovQ291bnQgMyAvS2lkcyBbIDUgMCBSIDYgMCBSIDcgMCBSIF0gL1R5cGUgL1BhZ2VzCj4+CmVuZG9iagoxMSAwIG9iago8PAovRmlsdGVyIFsgL0FTQ0lJODVEZWNvZGUgL0ZsYXRlRGVjb2RlIF0gL0xlbmd0aCAxMDQ0Cj4+CnN0cmVhbQpHYXRVcWQ7UmJ0JkI8VyE9NTk6WTAlMihLOSYuLWxmbm90Xk1AQXVhP2Q5OmRFaEdzZ1VmOElkclAjJFldQ0ZINDZYW11tN0pjSEldQy5mclBpR108biJxSy9EKnUoUDA7cDo1Wl9PODsuYl05RzU7bFNNWURVNkNnRkNCSjc/KSlSWG0+V2VKJj8jbTxkZjFHITYkXFQlO2dGMC8jZyVAR1wmPk9RTTNOKmtfdThkVVE4KTEoTD5CR1doPWo5YyFSaScsNzRDZ2s/akFmUV1wISdJOCFrZjRWImJtTTYhX05xXypnRihEYFdFRlxfKiFBXFk0Zk1xUC5HOjs4aWRKIitrTjU6YFE7WyVZPUo3WVRic1FESjNDQS8jS0FaMD5HMGZsU1dGWTBDVztEKWspSTIrPmkia0J0VixjI2tcYTY8V0QzYyIraCM+OE5bNlY+NDljN0pGQ1BOOipRN2l1cVIlV0EyXTFfL1A1LFJbaWohTl5jc0olLyovTlw3SFIxKyZmT2E1XSwjT0lkPlstRyoscUBePi0hbkBeXSo/N3QvbjM5JiczWUo8WldiXzBcW2dGbUYxLi0yKFBVRUI5M1ldWGZcTil1VCksTl4lYidQXlIiVTYkQCZFJ3U4UTlZWVgxPC8+K1grUWxZMTFhdVcoNzEjSjJCPk5JaysrPltXR1okMFczI040Wz5SJFFqNUE0LUZgbSJuYkhwZF5IIlRYTUdGOD9KdEM3LiQ9J2JMYmk6TFp1UCNvJjJaZTYkQkIlVV9vMi03biNLTHFIYFhtI0JjOVUyOGw1bkYmOTwxWCZoI3JZOTpyLzxeKSUlJ0pnZ1c6VXFBUTVtY2UmMk50VEgzMj5bazswT2BBRUxsOWY2JF8ySyZEMFkiUj9XJSFXO1ElYCMiIl8pZC5hcVE5TmcxVjxxTUgiWlRRUShJJ2ZaImglLmQ0QlhmajVfaTwtSTo0azxJRmYwcDcoYG05XExvUCo2R1c5R3VkOl4ydGBqPmFbNmFgX1kjJl46SmVsRSFnb1FcKz1jJSwxNCQ2Ty1KYDlDWU9QdGMuWSZNbEJnP2RPUC1HYD8kck8oYztbNFhTQSRQPVhWN1RkI01JRWJDPHRCbl0lO1AlTmliTUFtIkkvITlWYFhzWV9BZm5eQyheZy4yS1wqPkxSYFhAXHUnL2FsIT4sMmVyXElVSE4pbTxjdDtXa1VAQFlyOU0wV1NNPSI3Si4vLGQuWkVRLDpoLUUyMigoaiMtLCg5Ml8yRFNjQi9jS1trKEJJZGE/cG4zIjMpOi5DbCpkQnEpMClFUGMiLjdhTmZwWWxlRkskKjooUj9CbDM4XytfOWxwSVA8Ok5zUTxyXzA1NkwmQ3BoOjU/Ik8jNSFVZyZjfj5lbmRzdHJlYW0KZW5kb2JqCjEyIDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDk2Nwo+PgpzdHJlYW0KR2F0VTE5aSdNLyZBQFpjanAlcydbOj5ba0RhOTRhI20iblxOUVxXYUtXM08vWlFIMGJZT0M0Z0BLS0w8JnAhIU1dL3EsJ2Mncl09M05hUl5BUDcsK1VKTCVWJ2JkJVxXTW0rW0FmKCleW2UkXyVYQTJOay8yKW8iXlc1IylJOG4mbF02Vyw8TV1GYyo3XD1nKGUjXDhEI3M/Ni1uOUdeMm1UIUNdaF9kdWtnLyxcLy1NM0o1JWxGL1haXT9qISVwXSw/UmIoYnI6PCc2bztxMGhFb2NWVE84Uj4zXm47JF5ETEY5PzNaS2AtSDhuNlwmQ0thI2BfRWklP2wqWUtlJkBQOydRSzo5MTdgIWUubW1YOTxZPUsmTDYpbmAxLFlzUD8qMHRlRUIlTzd1OXBbNTdZLm1oUDlrMWhLQzRxPnA+V0ErK1E5NCtwW1p1WmRITVMqcXArQkAoZmluWUUwRF0jQWE0MDs9UzlTU24uNlIkdW1QL1ZaJSZgSTtZIjVUXjZtNFUvLy1FP3FwPEliMiJVUFZybVhkP1dicllDLjQqR10qay8qVUhJUEsqLEQrK100SzstcTEtMVF1NSRkIkMlbmZYTV0kZERTIz1MMCN0SUBQNXA/V0M+IiIlTzNlXipvJk9fUUIjTiNnMnQmXVYxUTU8TTo/OC9rNDFpJVVlLmshNSQ4b2poN3NTNWRGQ0NvcC1pZCdtM3BIVkYpKU9vbmVTQEIjQDUkV00yRkNwT2NdYzNHIk9yOCgnWXMhVyMvRTV0Ol5VLjxMTlZjTGhXPzxnMzguYW1vTF1BKFRdQE1gLCFYZGRBb3NCSSZGaEFkXjQnaydHUThwbT9gbThQI2YnNTUhKDxOWjdOWkw/KiNIQzFrUUJRPzxvUSR1R1VxW1FMJypBK1ondEBHZXAuLUpzL14+PUlfbEhYZnE8cV5AZkElZDljPFY6XUEhLEFnKl5hJzA0VlZWPlxdVEFqLEJgXTBOIUlwNXRMMypvTGg5QEhKVlhCIU1DMD47Pmsxc3JzTl84I0tVQEs6QWpJSzItKEJXOEEkV3Q3WTcyXXVeU1BscXR0RkdSXj9FajxyUUsqWkkvTVI4Li1lN3RSRylzNklablhhW0JCc0c/WmVgOGs7YGQ9RSNNc0BOQWUrc0wjVU84XzkxRCZKSFk0M1pYXUdHJCFdMyY7Sk5UaktBZXE4Ij5cMlotbWBBZVpcX2EiQXUoJk9Ea15EZ0xDcmNwWDQ+XTgkLVgkRUMiQkxROyRdSU1XLj8+L0xUQ1s0OXV+PmVuZHN0cmVhbQplbmRvYmoKMTMgMCBvYmoKPDwKL0ZpbHRlciBbIC9BU0NJSTg1RGVjb2RlIC9GbGF0ZURlY29kZSBdIC9MZW5ndGggNjY5Cj4+CnN0cmVhbQpHYXRVbzpOK3VBJSlxXTInXnNVaChxZU0rZHFsTV0rI14yOzJTY3JsX1Q4aCE2J2JiSWNDcGtaWytpKVpaLUotQUo9VDRUKzhPQXFOZj82dW9KUmBaWS9dZCczViE3RSglTysxOy4mPG1ddC5QM0c6MV9bQ3BWQTpyRHFVY2cyQWlCRzttdWdCTkxXRlQ2J0VzR0ZHXiNeKVFZWWBMKE5AU3BFdWJIO2tiNyQlWlM+SlNyQ2ZMMStqJjk3XkhDcmUoKC9XO1QpVUoqPyg9cUdnU0AnYm9cSG06ZWY4Omg7WTkzZmhvJydIMyVwOU8mOyJRP0BDT1opQ2xtLWZPSStuPSojRWFiSz4kPkFZSnVJSU11JG9KIy48JGooYzpgPF1yOjg2UnI2JV1wOVxaPXJXNUhrYDQzTWBbMz1tVCJ0c05MZ15WKG86ZidQNUUtVk1XVTs3KUc2YyxmMzsjIll0R0w/NVlkYWpORztCT0djL0VHaU4xLismIVNaUGc2QE1zTVgiblZCO1tZaSomcGNoXTtoLGlqRFooVFUvK3RrUG4yXiNsOihZVzBnJ3QnIm5DZW5iN0tIKVFrVC1VXlJbSCNYVmJ0JmF0IjtgQy5fNGsyPU1idWxvX1BCZFxdOjdwSGImX2VkL0xTOGpURi0xVDhUQ2Nna2QpY0gnOFBaSjlXVlQpVjFXNVJWXEhgVTI7LVNFLCNpOykuQmczYEUwVT5JYFlGPyd1MDpVJT1SLUkla2ZUZydtajo+cjMwPU5WQ2cvSGpcZGQ1Zls/XD5QNjA9YlBlYztWJSxNQS0iaDwyKjJpJS1YYVNrITFsWVxlaXRCbU0kPUksaDVNbihXSHEpRV9eMzAldFhUKyI0RUNYLjAiaC9sMzZpfj5lbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCAxNAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwNjEgMDAwMDAgbiAKMDAwMDAwMDExMiAwMDAwMCBuIAowMDAwMDAwMjE5IDAwMDAwIG4gCjAwMDAwMDAzMzEgMDAwMDAgbiAKMDAwMDAwMDQ0MCAwMDAwMCBuIAowMDAwMDAwNjQ1IDAwMDAwIG4gCjAwMDAwMDA4NTAgMDAwMDAgbiAKMDAwMDAwMTA1NSAwMDAwMCBuIAowMDAwMDAxMTI0IDAwMDAwIG4gCjAwMDAwMDE0MjEgMDAwMDAgbiAKMDAwMDAwMTQ5MyAwMDAwMCBuIAowMDAwMDAyNjI5IDAwMDAwIG4gCjAwMDAwMDM2ODcgMDAwMDAgbiAKdHJhaWxlcgo8PAovSUQgCls8Y2EwY2U3MzM0ODNmNThkYzU0NGUyNDQ2NmU1MTUyODU+PGNhMGNlNzMzNDgzZjU4ZGM1NDRlMjQ0NjZlNTE1Mjg1Pl0KJSBSZXBvcnRMYWIgZ2VuZXJhdGVkIFBERiBkb2N1bWVudCAtLSBkaWdlc3QgKG9wZW5zb3VyY2UpCgovSW5mbyA5IDAgUgovUm9vdCA4IDAgUgovU2l6ZSAxNAo+PgpzdGFydHhyZWYKNDQ0NwolJUVPRgo=";
+const MAX_CHAPTER = 40;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STATES = ["err","miss","part","ok","top","skip"];
+const LBL = { top:"Perfetto e collegato", ok:"Detto bene", part:"Potevi approfondire", miss:"Dimenticato", err:"Concetto sbagliato", skip:"Facoltativo, non detto" };
+const SHORT = { top:"perfetto", ok:"bene", part:"approfondire", miss:"dimenticato", err:"sbagliato", skip:"facoltativo" };
+
+/* ---------- testo italiano ---------- */
+const STOP = new Set(("il lo la i gli le un uno una di a da in con su per tra fra del dello della dei degli delle al allo alla ai agli alle dal dallo dalla dai dagli dalle nel nello nella nei negli nelle sul sullo sulla sui sugli sulle col coi e ed o od ma che chi cui non si se sia anche come piu molto poi quindi allora cioe questo questa questi queste quello quella quelli quelle essere sono era erano sei siamo ha hanno ho hai abbiamo avere viene vengono fa fanno puo possono deve devono dove quando perche ovvero ossia cosi tutto tutti tutta tutte altro altri altra altre stesso stessa ci ne mi ti vi lui lei loro noi voi io tu suo sua suoi sue mio mia ogni qualche alcuni alcune ecco praticamente diciamo insomma tipo ehm uhm appunto proprio gia ancora dopo prima mentre invece pero").split(" "));
+function norm(w){ return w.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); }
+function stem(w){ let s = norm(w); if (s.length > 4) s = s.replace(/(i|e|a|o)$/,""); if (s.length > 4) s = s.replace(/(ch|gh)$/,"c"); return s.slice(0,7); }
+const WORD_RE = /[\p{L}\p{N}][\p{L}\p{N}+]*/gu;
+function contentStems(text){ const out = []; for (const m of text.matchAll(WORD_RE)) { const n = norm(m[0]); if (n.length < 3 || STOP.has(n)) continue; out.push(stem(m[0])); } return out; }
+
+/* ---------- stato ---------- */
+const S = { pdf:null, key:"", name:"", n:0, cur:1, mode:"page", pages:{}, texts:{}, saved:null, dict:null, sample:null, listening:false, partial:"", kbd:false, thumbsDone:{} };
+function store(){ try{ localStorage.setItem("ripasso:v4:"+S.key, JSON.stringify(S.saved)); }catch(e){} }
+function loadStore(){
+  let v = null; try{ v = JSON.parse(localStorage.getItem("ripasso:v4:"+S.key)||"null"); }catch(e){}
+  S.saved = v && v.p && v.c && v.cs ? v : { p:{}, c:{ a:1, b:S.n }, cs:{}, chapters:null };
+  try{ const m = localStorage.getItem("ripasso:mode"); if (m === "page" || m === "chapter") S.mode = m; }catch(e){}
+}
+function chapters(){ return S.saved && S.saved.chapters && S.saved.chapters.list ? S.saved.chapters.list : [{ title:"Tutta la dispensa", a:1, b:S.n }]; }
+function chapterOf(n){ return chapters().find(c => n >= c.a && n <= c.b); }
+function sess(){ if (S.mode === "chapter") { const k = S.saved.c.a + "-" + S.saved.c.b; return S.saved.cs[k] || (S.saved.cs[k] = {t:"", r:null}); } return S.saved.p[S.cur] || (S.saved.p[S.cur] = {t:"", r:null}); }
+function inRange(n){ return n >= S.saved.c.a && n <= S.saved.c.b; }
+function activePages(){ if (S.mode === "page") return [S.cur]; const o=[]; for (let i=S.saved.c.a;i<=S.saved.c.b;i++) o.push(i); return o; }
+
+/* ---------- PDF ---------- */
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+function b64ToBytes(b){ const s = atob(b); const a = new Uint8Array(s.length); for (let i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a; }
+
+async function openPdf(bytes, name, key){
+  $("loading").hidden = false; $("loading").textContent = "Apro la dispensa…";
+  try{ S.pdf = await pdfjsLib.getDocument({data:bytes}).promise; }
+  catch(e){ $("loading").textContent = "Non riesco ad aprire questo PDF. Prova con un altro file."; return; }
+  S.n = S.pdf.numPages; S.pages = {}; S.texts = {}; S.name = name; S.key = key; S.cur = 1; S.thumbsDone = {};
+  $("docName").textContent = name; $("nPages").textContent = S.n;
+  loadStore();
+  S.saved.c.b = Math.min(S.saved.c.b || S.n, S.n);
+  renderToc(); showChapNote();
+  applyMode(false);
+  await showPage(S.mode === "chapter" ? S.saved.c.a : 1, true);
+  const pdf = S.pdf;
+  await indexText();
+  if (pdf === S.pdf && !S.saved.chapters) { await aiReady; findChapters(); }
+}
+
+async function prepPage(n){
+  if (S.pages[n]) return S.pages[n];
+  const page = await S.pdf.getPage(n);
+  const vp = page.getViewport({scale:1});
+  const tc = await page.getTextContent();
+  const P = buildModel(tc.items, vp);
+  P.page = page; P.vp = vp; P.n = n;
+  S.pages[n] = P;
+  return P;
+}
+
+function buildModel(rawItems, vp){
+  const items = [];
+  for (const it of rawItems){
+    if (typeof it.str !== "string") continue;
+    const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+    const fh = Math.hypot(tx[2], tx[3]) || 10;
+    items.push({ str:it.str, eol:!!it.hasEOL, font:it.fontName, h:fh, x:tx[4], y:tx[5]-fh*0.9, w:it.width, hh:fh*1.22 });
+  }
+  const fc = {}; const hs = [];
+  for (const it of items){ const l = it.str.trim().length; if(!l) continue; fc[it.font]=(fc[it.font]||0)+l; hs.push(it.h); }
+  const bodyFont = Object.keys(fc).sort((a,b)=>fc[b]-fc[a])[0];
+  hs.sort((a,b)=>a-b); const bodyH = hs[Math.floor(hs.length/2)] || 10;
+  for (const it of items){ const t = it.str.trim(); it.head = !!t && (it.h > bodyH*1.15 || (it.font !== bodyFont && t.length < 70 && !/[.!?]$/.test(t))); }
+  let text = ""; const ci = [], cj = [];
+  const push = (ch, i, j) => { text += ch; ci.push(i); cj.push(j); };
+  let prevHead = null;
+  items.forEach((it, i) => {
+    if (!it.str.trim().length) { if (text && !/\s$/.test(text)) push(" ", -1, -1); return; }
+    if (text && !/\s$/.test(text) && !/^\s/.test(it.str)) push(" ", -1, -1);
+    if (text && prevHead !== it.head) push("\n", -1, -1);
+    prevHead = it.head;
+    for (let j=0;j<it.str.length;j++) push(it.str[j], i, j);
+    if (it.eol && !it.str.endsWith("-")) push(" ", -1, -1);
+  });
+  const sents = [];
+  let start = 0;
+  const flush = end => {
+    while (start < end && /\s/.test(text[start])) start++;
+    let e = end; while (e > start && /\s/.test(text[e-1])) e--;
+    if (e > start) {
+      const t = text.slice(start, e);
+      const fi = ci.slice(start, e).find(v => v >= 0);
+      const head = fi != null && fi >= 0 ? items[fi].head : false;
+      if (t.replace(/\W/g,"").length > 1) sents.push({ a:start, b:e, text:t, head });
+    }
+    start = end;
+  };
+  for (let k=0;k<text.length;k++){
+    const ch = text[k];
+    if (ch === "\n") { flush(k); continue; }
+    if (/[.!?]/.test(ch)) { const rest = text.slice(k+1, k+4); if (/^\s+[\p{Lu}\d«"(]/u.test(rest) || k === text.length-1 || /^\s*\n/.test(rest)) flush(k+1); }
+  }
+  flush(text.length);
+  const rawRects = (a, b) => {
+    const out = []; let cur = null;
+    for (let k=a;k<b;k++){
+      const i = ci[k]; if (i < 0) continue;
+      const it = items[i]; const L = it.str.length || 1; const j = cj[k];
+      const x0 = it.x + it.w*j/L, x1 = it.x + it.w*(j+1)/L;
+      if (cur && cur.i === i) cur.x1 = x1; else { cur = { i, x0, x1, y:it.y, h:it.hh }; out.push(cur); }
+    }
+    return out.map(r => ({ l:r.x0/vp.width, t:r.y/vp.height, w:(r.x1-r.x0)/vp.width, h:r.h/vp.height }));
+  };
+  const words = [];
+  sents.forEach((s, si) => {
+    s.stems = new Set();
+    s.rects = mergeLines(rawRects(s.a, s.b));
+    if (s.head) return;
+    for (const m of s.text.matchAll(WORD_RE)) {
+      const n = norm(m[0]); if (n.length < 3 || STOP.has(n)) continue;
+      const st = stem(m[0]); s.stems.add(st);
+      const a = s.a + m.index;
+      words.push({ st, si, rects: mergeLines(rawRects(a, a + m[0].length)) });
+    }
+  });
+  const body = sents.filter(s => !s.head);
+  const df = {}; body.forEach(s => s.stems.forEach(st => df[st] = (df[st]||0)+1));
+  const N = body.length || 1;
+  const idf = st => Math.log(1 + N/(df[st]||N));
+  sents.forEach(s => { s.tot = 0; s.stems.forEach(st => s.tot += idf(st)); s.cov = 0; });
+  return { sents, words, idf, text, rectsFor:(a,b) => mergeLines(rawRects(a,b)) };
+}
+function mergeLines(rs){
+  const out = [];
+  rs.slice().sort((a,b)=>a.t-b.t || a.l-b.l).forEach(r => {
+    const g = out.find(o => Math.abs(o.t - r.t) < r.h*0.45 && r.l <= o.l + o.w + 0.025);
+    if (g) { const R = Math.max(g.l+g.w, r.l+r.w); g.l = Math.min(g.l, r.l); g.w = R - g.l; g.t = Math.min(g.t, r.t); g.h = Math.max(g.h, r.h); }
+    else out.push({...r});
+  });
+  return out;
+}
+
+/* ---------- disegno della pagina ---------- */
+let renderTask = null;
+async function drawCanvas(P){
+  const cv = $("cv"); const sheet = $("sheet");
+  const cssW = sheet.clientWidth || 800;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const v = P.page.getViewport({scale: cssW / P.vp.width * dpr});
+  if (renderTask) { try{ renderTask.cancel(); }catch(e){} }
+  const off = document.createElement("canvas"); off.width = Math.floor(v.width); off.height = Math.floor(v.height);
+  renderTask = P.page.render({ canvasContext: off.getContext("2d"), viewport: v });
+  try { await renderTask.promise; } catch(e) { return; }
+  cv.width = off.width; cv.height = off.height; cv.style.aspectRatio = P.vp.width + " / " + P.vp.height;
+  cv.getContext("2d").drawImage(off, 0, 0);
+}
+function place(el, r, padX, padY){
+  el.style.left = (r.l*100 - padX) + "%"; el.style.top = ((r.t - r.h*padY)*100) + "%";
+  el.style.width = (r.w*100 + padX*2) + "%"; el.style.height = (r.h*(1+padY*2)*100) + "%";
+}
+function buildLayers(P){
+  const sL = $("sLayer"), wL = $("wLayer");
+  sL.textContent = ""; wL.textContent = ""; $("hLayer").textContent = "";
+  P.sents.forEach(s => { s.els = []; if (s.head) return; s.rects.forEach(r => { const el = document.createElement("i"); el.className = "mk"; place(el, r, 0.35, 0.02); sL.appendChild(el); s.els.push(el); }); });
+  P.words.forEach(w => { w.els = w.rects.map(r => { const el = document.createElement("i"); el.className = "wd"; place(el, r, 0.15, 0.06); wL.appendChild(el); return el; }); });
+}
+
+async function showPage(n, force){
+  if (!S.pdf) return;
+  n = Math.max(1, Math.min(S.n, n|0));
+  if (n === S.cur && !force && S.pages[n] && S.pages[n].els) return;
+  if (S.mode === "page") saveText();
+  S.cur = n;
+  $("goto").value = n;
+  $("prev").disabled = n <= 1; $("next").disabled = n >= S.n;
+  const ch = chapterOf(n); $("cName").textContent = ch && S.saved.chapters ? ch.title : "";
+  markThumb();
+  const P = await prepPage(n);
+  if (S.cur !== n) return;
+  await drawCanvas(P);
+  if (S.cur !== n) return;
+  $("loading").hidden = true;
+  buildLayers(P); P.els = true; lastFollow = -1;
+  Object.values(S.pages).forEach(Q => { if (Q !== P) Q.els = false; });
+  if (S.mode === "page") { $("txt").value = sess().t || ""; S.partial = ""; $("partial").textContent = ""; }
+  updateTarget();
+  analyze();
+  renderResult(false);
+}
+
+/* ---------- indice: capitoli e miniature ---------- */
+let thumbObs = null;
+function renderToc(){
+  const toc = $("toc"); toc.textContent = "";
+  if (thumbObs) thumbObs.disconnect();
+  thumbObs = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { drawThumb(Number(e.target.dataset.p)); thumbObs.unobserve(e.target); } }), { root: $("rail"), rootMargin:"400px" }) : null;
+  chapters().forEach((c, ci) => {
+    const box = document.createElement("div"); box.className = "chap"; box.dataset.ci = ci;
+    const h = document.createElement("button"); h.className = "chap-h";
+    h.innerHTML = '<span class="t"></span><span class="r"></span>';
+    h.querySelector(".t").textContent = c.title;
+    h.querySelector(".r").textContent = c.a === c.b ? "p. " + c.a : "p. " + c.a + "–" + c.b;
+    h.addEventListener("click", () => { closeDrawer(); if (S.mode === "chapter") useRange(c.a, c.b); showPage(c.a); });
+    box.appendChild(h);
+    const g = document.createElement("div"); g.className = "thumbs";
+    for (let p=c.a; p<=c.b; p++) {
+      const t = document.createElement("button"); t.className = "th"; t.dataset.p = p;
+      t.innerHTML = '<span class="pv"></span><span class="lab">' + p + '</span>';
+      t.setAttribute("aria-label", "Vai a pagina " + p);
+      t.addEventListener("click", () => { closeDrawer(); showPage(p); });
+      g.appendChild(t);
+      if (thumbObs) thumbObs.observe(t); else drawThumb(p);
+    }
+    box.appendChild(g); toc.appendChild(box);
+  });
+  S.thumbsDone = {};
+  markThumb(); paintThumbStatus();
+}
+async function drawThumb(p){
+  if (!S.pdf || S.thumbsDone[p]) return; S.thumbsDone[p] = true;
+  const pdf = S.pdf;
+  try{
+    const page = await pdf.getPage(p); if (pdf !== S.pdf) return;
+    const v1 = page.getViewport({scale:1}); const v = page.getViewport({scale: 240 / v1.width});
+    const c = document.createElement("canvas"); c.width = Math.floor(v.width); c.height = Math.floor(v.height);
+    await page.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
+    document.querySelectorAll(`.th[data-p="${p}"] .pv`).forEach(pv => { if (pv.querySelector("canvas")) return; const k = document.createElement("canvas"); k.width = c.width; k.height = c.height; k.getContext("2d").drawImage(c,0,0); pv.prepend(k); pv.style.aspectRatio = v1.width + "/" + v1.height; });
+  }catch(e){ S.thumbsDone[p] = false; }
+}
+function markThumb(){
+  document.querySelectorAll(".th").forEach(t => t.classList.toggle("cur", Number(t.dataset.p) === S.cur));
+  document.querySelectorAll(".chap").forEach(b => { const c = chapters()[Number(b.dataset.ci)]; b.classList.toggle("sel", !!c && (S.mode === "chapter" ? (c.a === S.saved.c.a && c.b === S.saved.c.b) : (S.cur >= c.a && S.cur <= c.b))); });
+  const cur = document.querySelector(".th.cur");
+  if (cur) { const r = cur.getBoundingClientRect(), R = $("rail").getBoundingClientRect(); if (R.width && (r.top < R.top || r.bottom > R.bottom)) $("rail").scrollTop += r.top - R.top - R.height/3; }
+}
+function paintThumbStatus(){
+  document.querySelectorAll(".th").forEach(t => {
+    const p = Number(t.dataset.p); const pv = t.querySelector(".pv");
+    const old = pv.querySelector(".dist"); if (old) old.remove();
+    const cs = pageConcepts(p); if (cs && cs.length) pv.appendChild(distBar(cs));
+  });
+}
+
+/* ---------- testo di tutte le pagine (ricerca e capitoli) ---------- */
+async function indexText(){
+  const pdf = S.pdf;
+  for (let n=1;n<=S.n;n++){
+    if (pdf !== S.pdf) return;
+    if (S.texts[n]) continue;
+    try{
+      const tc = await (await pdf.getPage(n)).getTextContent();
+      const lines = []; let cur = null;
+      for (const it of tc.items) {
+        if (typeof it.str !== "string") continue;
+        const h = Math.hypot(it.transform[2], it.transform[3]);
+        if (!cur || Math.abs(cur.y - it.transform[5]) > 2) { if (cur && cur.t.trim()) lines.push(cur); cur = { y:it.transform[5], h, t:"" }; }
+        cur.t += it.str; cur.h = Math.max(cur.h, h);
+      }
+      if (cur && cur.t.trim()) lines.push(cur);
+      S.texts[n] = { lines, flat: lines.map(l => l.t).join(" ").replace(/\s+/g," ") };
+    }catch(e){ S.texts[n] = { lines:[], flat:"" }; }
+  }
+}
+
+/* ---------- capitoli: proposti dall'AI, confermati dallo studente ---------- */
+function bodySize(){ const hs = []; Object.values(S.texts).forEach(t => t.lines.forEach(l => { for (let k=0;k<Math.min(l.t.length,80);k+=8) hs.push(l.h); })); hs.sort((a,b)=>a-b); return hs[Math.floor(hs.length/2)] || 10; }
+function heuristicStarts(){
+  const body = bodySize();
+  const KW = /^(capitolo|cap\.|chapter|lezione|parte|unit[aà]|modulo|sezione|argomento)\s+[\divxlc]+/i;
+  const out = [];
+  for (let n=1;n<=S.n;n++){ const t = S.texts[n]; if (!t) continue; const l = t.lines.find(l => KW.test(l.t.trim())); if (l) out.push({ title:l.t.trim(), p:n }); }
+  if (out.length) return out;
+  for (let n=1;n<=S.n;n++){ const t = S.texts[n]; if (!t) continue; const l = t.lines.find(l => l.h >= body*1.5 && l.t.trim().length > 3 && l.t.trim().length < 90); if (l) out.push({ title:l.t.trim(), p:n }); }
+  return out;
+}
+function toRanges(starts){
+  const s = starts.filter(x => x.p >= 1 && x.p <= S.n).sort((a,b)=>a.p-b.p).filter((x,i,a) => !i || x.p !== a[i-1].p);
+  if (!s.length) return [{ title:"Tutta la dispensa", a:1, b:S.n }];
+  const out = [];
+  if (s[0].p > 1) out.push({ title:"Pagine iniziali", a:1, b:s[0].p-1 });
+  s.forEach((x, i) => out.push({ title: String(x.title).replace(/\s+/g," ").trim().slice(0, 80) || "Capitolo", a:x.p, b: i+1 < s.length ? s[i+1].p-1 : S.n }));
+  return out;
+}
+async function findChapters(){
+  const pdf = S.pdf;
+  showChapNote("busy");
+  let list = null, how = "";
+  try{
+    const ol = await pdf.getOutline();
+    if (ol && ol.length > 1) {
+      const st = [];
+      for (const it of ol) {
+        let d = it.dest; if (typeof d === "string") d = await pdf.getDestination(d);
+        if (!Array.isArray(d) || !d[0]) continue;
+        const idx = typeof d[0] === "number" ? d[0] : await pdf.getPageIndex(d[0]);
+        st.push({ title: it.title, p: idx + 1 });
+      }
+      if (st.length > 1) { list = toRanges(st); how = "presi dall'indice del PDF"; }
+    }
+  }catch(e){}
+  if (!list && S.sample) {
+    try{
+      const body = bodySize(); const rows = [];
+      for (let n=1;n<=S.n;n++){
+        const t = S.texts[n]; if (!t) continue;
+        const big = t.lines.filter(l => l.h >= body*1.2).slice(0,3).map(l => "«" + l.t.trim().slice(0,90) + "»");
+        const first = t.lines.slice(0,3).map(l => l.t.trim().slice(0,90));
+        rows.push(`p${n}: ${[...big, ...first].filter((x,i,a)=>a.indexOf(x)===i).join(" | ").slice(0, 320)}`);
+      }
+      const prompt =
+`Ecco l'inizio di ogni pagina di una dispensa universitaria (tra «» le righe scritte più grandi, probabilmente titoli). Individua i CAPITOLI: le grandi unità che uno studente ripete come un blocco unico all'esame. Non trasformare in capitolo ogni paragrafo o sottoparagrafo (es. "4.1", "4.2" stanno dentro il capitolo 4). Se la dispensa non ha capitoli espliciti, raggruppa le pagine per argomento in blocchi sensati di 2-15 pagine.
+
+${rows.join("\n")}
+
+Rispondi SOLO con JSON: {"capitoli":[{"titolo":"titolo breve e chiaro","da":1}]} dove "da" è la pagina in cui inizia il capitolo. Ordina per pagina.`;
+      const out = await S.sample.json(prompt, { modelTier: S.n > 60 ? "default" : "quick" });
+      if (pdf !== S.pdf) return;
+      const st = (out && Array.isArray(out.capitoli) ? out.capitoli : []).map(c => ({ title: String(c.titolo||""), p: Number(c.da) })).filter(c => Number.isFinite(c.p));
+      if (st.length) { list = toRanges(st); how = "proposti dall'AI"; }
+    }catch(e){ if (e && e.code === "not_granted") { S.sample = null; setAiChip(); } }
+  }
+  if (!list) { list = toRanges(heuristicStarts()); how = "trovati dai titoli"; }
+  if (pdf !== S.pdf) return;
+  S.saved.chapters = { list, how, confirmed:false }; store();
+  renderToc(); showChapNote(); updateTarget();
+  if (S.mode === "chapter") { const c = chapterOf(S.cur); if (c) useRange(c.a, c.b); }
+}
+function showChapNote(state){
+  const n = $("chapNote");
+  if (state === "busy") { n.hidden = false; n.innerHTML = '<span class="spin"></span><span>Sto leggendo la dispensa per trovare i capitoli…</span>'; return; }
+  const ch = S.saved && S.saved.chapters;
+  if (ch && !ch.confirmed) {
+    n.hidden = false; n.innerHTML = "";
+    const col = document.createElement("span"); col.style.cssText = "display:flex;flex-direction:column;gap:.45rem;flex:1";
+    const sp = document.createElement("span"); sp.textContent = "Capitoli " + ch.how + ". Sono giusti?";
+    const acts = document.createElement("span"); acts.style.cssText = "display:flex;gap:.3rem";
+    const b1 = document.createElement("button"); b1.className = "linkbtn strong"; b1.textContent = "Sì, confermo";
+    b1.addEventListener("click", () => { ch.confirmed = true; store(); showChapNote(); });
+    const b2 = document.createElement("button"); b2.className = "linkbtn"; b2.textContent = "Correggi";
+    b2.addEventListener("click", openEditor);
+    acts.append(b1, b2); col.append(sp, acts); n.append(col);
+  } else n.hidden = true;
+}
+function openEditor(){
+  const ed = $("editor"); ed.hidden = false; $("toc").hidden = true; $("chapNote").hidden = true; $("editBtn").hidden = true;
+  const rows = chapters().map(c => ({ title:c.title, a:c.a }));
+  const draw = () => {
+    ed.innerHTML = '<div class="ed-cols"><span>Titolo</span><span style="text-align:center">Da pag.</span><span></span></div>';
+    rows.forEach((r, i) => {
+      const row = document.createElement("div"); row.className = "ed-row";
+      row.innerHTML = '<input type="text" aria-label="Titolo del capitolo"><input type="number" min="1" aria-label="Pagina di inizio"><button aria-label="Togli capitolo"><svg class="ico" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>';
+      const [ti, pi] = row.querySelectorAll("input");
+      ti.value = r.title; pi.value = r.a; pi.max = S.n;
+      ti.addEventListener("input", () => r.title = ti.value);
+      pi.addEventListener("input", () => r.a = Number(pi.value));
+      row.querySelector("button").addEventListener("click", () => { rows.splice(i, 1); draw(); });
+      ed.appendChild(row);
+    });
+    const add = document.createElement("button"); add.className = "linkbtn"; add.style.alignSelf = "flex-start"; add.textContent = "+ Aggiungi capitolo";
+    add.addEventListener("click", () => { rows.push({ title:"Nuovo capitolo", a: S.cur }); draw(); const ins = ed.querySelectorAll(".ed-row input[type=text]"); ins[ins.length-1].select(); });
+    ed.appendChild(add);
+    const acts = document.createElement("div"); acts.className = "ed-actions";
+    const ok = document.createElement("button"); ok.className = "btn primary"; ok.textContent = "Salva";
+    const again = document.createElement("button"); again.className = "btn"; again.textContent = "Ricalcola";
+    const ko = document.createElement("button"); ko.className = "btn"; ko.textContent = "Annulla";
+    ok.addEventListener("click", () => {
+      const list = toRanges(rows.filter(r => r.a >= 1 && r.a <= S.n).map(r => ({ title:r.title, p:r.a })));
+      S.saved.chapters = { list, how:"scelti da te", confirmed:true }; store(); closeEditor();
+      if (S.mode === "chapter") { const c = chapterOf(S.cur); if (c) useRange(c.a, c.b); }
+    });
+    ko.addEventListener("click", closeEditor);
+    again.addEventListener("click", () => { closeEditor(); S.saved.chapters = null; findChapters(); });
+    acts.append(ok, again, ko); ed.appendChild(acts);
+  };
+  draw();
+}
+function closeEditor(){ $("editor").hidden = true; $("toc").hidden = false; $("editBtn").hidden = false; renderToc(); showChapNote(); updateTarget(); }
+$("editBtn").addEventListener("click", openEditor);
+
+/* ---------- ricerca ---------- */
+let hits = [], hitSel = 0;
+function doSearch(){
+  const q = $("q").value.trim(); const box = $("results");
+  if (!q) { box.hidden = true; return; }
+  hits = [];
+  if (/^\d+$/.test(q)) { const n = Number(q); if (n >= 1 && n <= S.n) hits.push({ n, page:true }); }
+  if (q.length >= 2) {
+    const nq = norm(q);
+    for (let n=1;n<=S.n && hits.length < 60;n++){
+      const t = S.texts[n]; if (!t) continue;
+      const flat = t.flat, nf = norm(flat); let i = nf.indexOf(nq), k = 0;
+      while (i >= 0 && k < 3) { hits.push({ n, i, len:q.length, flat }); k++; i = nf.indexOf(nq, i + nq.length); }
+    }
+  }
+  box.innerHTML = "";
+  if (!hits.length) { box.innerHTML = '<div class="res-empty">' + (Object.keys(S.texts).length < S.n ? "Sto ancora leggendo la dispensa…" : "Nessun risultato per “" + esc(q) + "”.") + '</div>'; box.hidden = false; return; }
+  hitSel = 0;
+  hits.forEach((h, k) => {
+    const b = document.createElement("button"); b.className = "res" + (k === 0 ? " sel" : "");
+    if (h.page) b.innerHTML = '<b class="pn">p. ' + h.n + '</b><span>Vai alla pagina ' + h.n + '</span>';
+    else {
+      const a = Math.max(0, h.i - 50), e = Math.min(h.flat.length, h.i + h.len + 70);
+      b.innerHTML = '<b class="pn">p. ' + h.n + '</b><span>' + (a > 0 ? "…" : "") + esc(h.flat.slice(a, h.i)) + "<mark>" + esc(h.flat.slice(h.i, h.i + h.len)) + "</mark>" + esc(h.flat.slice(h.i + h.len, e)) + (e < h.flat.length ? "…" : "") + '</span>';
+    }
+    b.addEventListener("mousedown", ev => ev.preventDefault());
+    b.addEventListener("click", () => goHit(k));
+    box.appendChild(b);
+  });
+  box.hidden = false;
+}
+async function goHit(k){
+  const h = hits[k]; if (!h) return;
+  const q = norm($("q").value.trim());
+  $("results").hidden = true; $("q").blur();
+  await showPage(h.n);
+  if (h.page) { window.scrollTo({ top:0, behavior:"smooth" }); return; }
+  const P = S.pages[h.n]; const i = norm(P.text).indexOf(q);
+  const L = $("hLayer"); L.textContent = "";
+  if (i < 0) return;
+  P.rectsFor(i, i + q.length).forEach(r => { const el = document.createElement("i"); el.className = "hit"; place(el, r, 0.2, 0.05); L.appendChild(el); });
+  const first = L.firstChild; if (first) first.scrollIntoView({ block:"center", behavior:"smooth" });
+  setTimeout(() => { if (L.firstChild === first) L.textContent = ""; }, 6000);
+}
+let sT = 0;
+$("q").addEventListener("input", () => { clearTimeout(sT); sT = setTimeout(doSearch, 120); });
+$("q").addEventListener("focus", () => { if ($("q").value.trim()) doSearch(); });
+$("q").addEventListener("blur", () => setTimeout(() => $("results").hidden = true, 150));
+$("q").addEventListener("keydown", e => {
+  const items = [...document.querySelectorAll(".res")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hitSel = Math.max(0, Math.min(items.length-1, hitSel + (e.key === "ArrowDown" ? 1 : -1))); items.forEach((b,i)=>b.classList.toggle("sel", i === hitSel)); items[hitSel] && items[hitSel].scrollIntoView({block:"nearest"}); }
+  else if (e.key === "Enter") { e.preventDefault(); goHit(hitSel); }
+  else if (e.key === "Escape") { $("results").hidden = true; $("q").blur(); }
+});
+
+/* ---------- allineamento in diretta ---------- */
+let followCand = 0, followHits = 0, lastFollow = -1;
+function followTo(el){
+  const vv = window.visualViewport; const vh = vv ? vv.height : innerHeight;
+  const topBand = S.kbd ? document.querySelector(".dock").offsetHeight + 16 : 80;
+  const r = el.getBoundingClientRect(); const y = r.top - (vv ? vv.offsetTop : 0);
+  if (y < topBand || y > topBand + (vh - topBand) * 0.6) window.scrollTo({ top: Math.max(0, scrollY + y - topBand - (vh - topBand) * 0.2), behavior:"smooth" });
+}
+function analyze(){
+  const P = S.pages[S.cur]; if (!P || !P.els) return;
+  const full = ($("txt").value + " " + S.partial).trim();
+  const toks = contentStems(full);
+  const spoken = new Set(toks), recent = new Set(toks.slice(-5)), win = toks.slice(-16);
+  const active = S.listening || document.activeElement === $("txt");
+  const res = sess().r;
+  let best = null, bestScore = 0, tot = 0, got = 0;
+  activePages().forEach(pn => {
+    const Q = S.pages[pn]; if (!Q) return;
+    Q.sents.forEach((s, si) => {
+      if (s.head) return;
+      let g = 0; s.stems.forEach(st => { if (spoken.has(st)) g += Q.idf(st); });
+      s.cov = s.tot ? g/s.tot : 0;
+      tot += s.tot; got += s.tot * Math.min(1, s.cov*1.4);
+      let sc = 0; const seen = new Set();
+      win.forEach((st, k) => { if (s.stems.has(st) && !seen.has(st)) { seen.add(st); sc += Q.idf(st) * (0.5 + k/win.length); } });
+      if (seen.size >= 2 && sc > bestScore) { bestScore = sc; best = { pn, si }; }
+    });
+  });
+  const live = active && best && best.pn === S.cur ? best.si : -1;
+  P.sents.forEach((s, si) => s.els && s.els.forEach(el => { el.classList.toggle("live", si === live); el.classList.toggle("touched", !res && si !== live && s.cov >= 0.35); }));
+  P.words.forEach(w => w.els.forEach(el => el.classList.toggle("recent", active && recent.has(w.st))));
+  if (S.mode === "chapter" && active && best && best.pn !== S.cur) {
+    if (followCand === best.pn) followHits++; else { followCand = best.pn; followHits = 1; }
+    if (followHits >= 2) { followHits = 0; showPage(best.pn); return; }
+  } else followHits = 0;
+  if (live >= 0 && active && live !== lastFollow) { lastFollow = live; const el = P.sents[live].els[0]; if (el) followTo(el); }
+  if (!active) lastFollow = -1;
+  const pct = tot ? Math.round(100*got/tot) : 0;
+  $("covLbl").textContent = pct + "%"; $("covBar").style.width = pct + "%";
+  $("wc").textContent = full ? full.split(/\s+/).length + " parole" : "";
+  $("evalBtn").disabled = toks.length < 6;
+}
+let anTimer = 0;
+function analyzeSoon(){ clearTimeout(anTimer); anTimer = setTimeout(analyze, 60); }
+function saveText(){ if (S.pdf && S.saved) { sess().t = $("txt").value; store(); } }
+
+/* ---------- modalità ---------- */
+function updateTarget(){
+  const sel = $("chapSel");
+  if (S.mode === "page") {
+    sel.hidden = true;
+    $("tgtTitle").textContent = "Pagina " + S.cur;
+    const c = chapterOf(S.cur); $("tgtSub").textContent = c && S.saved.chapters ? c.title : "Ripeti solo questa pagina";
+  } else {
+    sel.hidden = false; sel.textContent = "";
+    let found = false;
+    chapters().forEach((c, i) => { const o = document.createElement("option"); o.value = i; o.textContent = c.title + "  (p. " + c.a + (c.b > c.a ? "–" + c.b : "") + ")"; if (c.a === S.saved.c.a && c.b === S.saved.c.b) { o.selected = true; found = true; } sel.appendChild(o); });
+    if (!found) { const o = document.createElement("option"); o.value = "x"; o.textContent = "Pagine " + S.saved.c.a + "–" + S.saved.c.b; o.selected = true; sel.appendChild(o); }
+    const c = chapters().find(c => c.a === S.saved.c.a && c.b === S.saved.c.b);
+    $("tgtTitle").textContent = c ? c.title : "Pagine " + S.saved.c.a + "–" + S.saved.c.b;
+    $("tgtSub").textContent = "Pagine " + S.saved.c.a + "–" + S.saved.c.b + " · discorso libero, la pagina ti segue";
+  }
+  markThumb();
+}
+$("chapSel").addEventListener("change", () => { const c = chapters()[Number($("chapSel").value)]; if (c) { useRange(c.a, c.b); showPage(c.a); } });
+function useRange(a, b){
+  if (b - a + 1 > MAX_CHAPTER) b = a + MAX_CHAPTER - 1;
+  const changed = a !== S.saved.c.a || b !== S.saved.c.b;
+  S.saved.c.a = a; S.saved.c.b = b; store();
+  if (changed && S.mode === "chapter") applyMode(true); else updateTarget();
+}
+async function applyMode(load){
+  const ch = S.mode === "chapter";
+  $("mPage").setAttribute("aria-pressed", String(!ch)); $("mChap").setAttribute("aria-pressed", String(ch));
+  $("recSub").textContent = ch ? "Parla liberamente: la pagina ti segue." : "Spiega con parole tue, come all'esame.";
+  $("covName").textContent = ch ? "Capitolo" : "Pagina";
+  $("txt").value = sess().t || ""; S.partial = ""; $("partial").textContent = "";
+  updateTarget();
+  if (load && ch) {
+    $("evalBtn").disabled = true;
+    for (const pn of activePages()) await prepPage(pn);
+    if (!inRange(S.cur)) { await showPage(S.saved.c.a); return; }
+  }
+  analyze(); renderResult(false); paintThumbStatus();
+}
+function setMode(m){
+  if (S.mode === m) return;
+  if (S.listening && S.dict) S.dict.stop().catch(()=>{});
+  saveText();
+  S.mode = m; try{ localStorage.setItem("ripasso:mode", m); }catch(e){}
+  if (m === "chapter") { const c = chapterOf(S.cur); if (c) { S.saved.c.a = c.a; S.saved.c.b = Math.min(c.b, c.a + MAX_CHAPTER - 1); store(); } }
+  applyMode(true);
+}
+$("mPage").addEventListener("click", () => setMode("page"));
+$("mChap").addEventListener("click", () => setMode("chapter"));
+
+/* ---------- microfono ---------- */
+function setRec(on, sub){
+  S.listening = on;
+  $("mic").classList.toggle("on", on);
+  $("mic").setAttribute("aria-label", on ? "Ferma" : "Inizia a ripetere");
+  $("micIco").innerHTML = on ? '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>' : '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  $("recTitle").textContent = on ? "Ti sto ascoltando" : "Ripeti a voce";
+  $("recSub").textContent = sub || (on ? "Premi di nuovo per fermarti." : (S.mode === "chapter" ? "Parla liberamente: la pagina ti segue." : "Spiega con parole tue, come all'esame."));
+  analyze();
+}
+$("mic").addEventListener("click", () => {
+  const d = S.dict;
+  if (S.listening) { if (d) d.stop().catch(()=>{}); setRec(false); return; }
+  if (!d) { $("recSub").textContent = "Questo browser non ha il riconoscimento vocale: usa Safari su iPad o Chrome sul computer."; return; }
+  d.start({language:"it"}).catch(e => {
+    const c = e && e.code;
+    if (c === "not_granted") setRec(false, "Il microfono è bloccato: consentilo a questo sito (in Safari: tocca aA nella barra, poi Impostazioni sito).");
+    else if (c === "unavailable") setRec(false, "La dettatura in italiano non è disponibile qui.");
+    else if (c === "dismissed") setRec(false, "Premi di nuovo il microfono quando sei pronto.");
+    else if (c === "connect") setRec(false, useSafariInstead() ? "Deepgram non risponde (forse il credito è finito): passo alla voce di Safari. Premi di nuovo il microfono." : "Non riesco a collegarmi alla trascrizione: controlla la connessione.");
+    else if (c === "siri") setRec(false, "Su iPad attiva Siri e Dettatura nelle Impostazioni, poi riprova.");
+    else if (c === "no_mic") setRec(false, "Non trovo un microfono su questo dispositivo.");
+    else if (c !== "stopped") setRec(false, "Il microfono non ha risposto. Riprova tra poco.");
+  });
+});
+function wireDictation(d){
+  S.dict = d;
+  d.onState(({state, reason}) => {
+    if (state === "listening" || state === "starting") setRec(true, state === "starting" ? "Apro il microfono…" : null);
+    if (state === "idle") { S.partial = ""; $("partial").textContent = ""; setRec(false, reason === "hidden" ? "Ascolto in pausa: sei uscito dalla pagina." : reason === "dropped" ? "La connessione si è interrotta. Premi il microfono per riprendere." : null); saveText(); }
+  });
+  d.onPartial(({text}) => { S.partial = text || ""; $("partial").textContent = S.partial; analyzeSoon(); });
+  d.onFinal(({text}) => { const ta = $("txt"); let t = text || ""; if (!ta.value.trim()) t = t.replace(/^\s+/, ""); ta.value += t; ta.scrollTop = ta.scrollHeight; S.partial = ""; $("partial").textContent = ""; saveText(); analyzeSoon(); });
+}
+$("txt").addEventListener("input", () => { if (S.kbd) { const ta = $("txt"); ta.scrollTop = ta.scrollHeight; } analyzeSoon(); clearTimeout(saveText.t); saveText.t = setTimeout(saveText, 400); });
+$("txt").addEventListener("focus", () => { enterKbd(); analyzeSoon(); });
+$("txt").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("txt")) exitKbd(); analyze(); }, 80));
+
+/* ---------- modalità tastiera (iPad) ---------- */
+const TOUCH = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 1;
+function syncVV(){
+  const vv = window.visualViewport;
+  document.body.style.setProperty("--vv-top", (vv ? vv.offsetTop : 0) + "px");
+  const d = document.querySelector(".dock"); if (d) document.body.style.setProperty("--dock-h", d.offsetHeight + "px");
+}
+function enterKbd(){ if (!TOUCH || S.listening) return; S.kbd = true; document.body.classList.add("kbd"); requestAnimationFrame(syncVV); }
+function exitKbd(){ if (!S.kbd) return; S.kbd = false; document.body.classList.remove("kbd"); saveText(); }
+if (window.visualViewport) { visualViewport.addEventListener("resize", syncVV); visualViewport.addEventListener("scroll", syncVV); }
+$("kbar").querySelectorAll("button").forEach(b => {
+  b.addEventListener("pointerdown", e => e.preventDefault());
+  b.addEventListener("mousedown", e => e.preventDefault());
+  b.addEventListener("click", () => {
+    const k = b.dataset.k; const vh = window.visualViewport ? visualViewport.height : innerHeight;
+    if (k === "up") scrollBy({ top: -vh*0.45, behavior:"smooth" });
+    else if (k === "down") scrollBy({ top: vh*0.45, behavior:"smooth" });
+    else if (k === "prev") showPage(S.cur - 1).then(() => scrollTo({top:0}));
+    else if (k === "next") showPage(S.cur + 1).then(() => scrollTo({top:0}));
+    else if (k === "done") $("txt").blur();
+  });
+});
+
+/* ---------- valutazione ---------- */
+function localEval(pns, transcript){
+  const said = new Set(contentStems(transcript));
+  const concetti = [];
+  pns.forEach(pn => { const P = S.pages[pn]; P.sents.forEach((s, si) => {
+    if (s.head) return;
+    let g = 0; s.stems.forEach(st => { if (said.has(st)) g += P.idf(st); });
+    const c = s.tot ? g/s.tot : 0;
+    const tipo = s.tot > 6 ? "nozione" : "contorno";
+    let stato = c >= 0.5 ? "ok" : c >= 0.22 ? "part" : "miss";
+    if (stato === "miss" && tipo === "contorno") stato = "skip";
+    const miss = (s.text.match(WORD_RE)||[]).filter(w => norm(w).length > 5 && !STOP.has(norm(w)) && !said.has(stem(w))).slice(0,3);
+    concetti.push({ titolo: s.text.length > 64 ? s.text.slice(0, 60).replace(/\s+\S*$/,"") + "…" : s.text, tipo, stato,
+      commento: stato === "ok" ? "Hai usato le parole chiave di questa frase." : miss.length ? "Non hai nominato: " + miss.join(", ") + "." : "Riprendi questa parte con più dettagli.", refs: [[pn, si]] });
+  }); });
+  return { concetti, voto: votoDa(concetti), sintesi: "Valutazione semplice, basata solo sulle parole. Per giudicare il significato premi “Valuta con Claude”.", ai:false };
+}
+function votoDa(cs){
+  let w = 0, g = 0;
+  cs.forEach(c => {
+    if (c.tipo === "nozione") { w += 1; g += {top:1, ok:0.92, part:0.5, miss:0, err:-0.25, skip:0}[c.stato] ?? 0; }
+    else if (c.stato === "top" || c.stato === "ok") g += 0.15; else if (c.stato === "err") g -= 0.15;
+  });
+  return w ? Math.max(0, Math.min(30, Math.round(30 * g / w))) : 0;
+}
+async function aiEval(pns, transcript){
+  const multi = pns.length > 1;
+  const lines = [];
+  pns.forEach(pn => { const P = S.pages[pn]; if (multi) lines.push(`--- pagina ${pn} ---`); P.sents.forEach((s, si) => lines.push(`[${pn}-${si}]${s.head ? " (titolo)" : ""} ${s.text}`)); });
+  const prompt =
+`Sei un docente universitario italiano che interroga uno studente. Lo studente ha ripetuto a voce ${multi ? "un capitolo della sua dispensa (pagine " + pns[0] + "-" + pns[pns.length-1] + "), con un discorso libero" : "una pagina della sua dispensa"}. Valuta quello che ha detto confrontandolo con il testo.
+
+TESTO (ogni frase ha un codice [pagina-frase]):
+${lines.join("\n")}
+
+QUELLO CHE HA DETTO LO STUDENTE (trascrizione automatica: ignora errori di trascrizione, ripetizioni ed esitazioni):
+"""${transcript}"""
+
+Regole di giudizio:
+- Giudica il SIGNIFICATO, non la forma. Una parafrasi corretta con parole sue vale quanto una citazione. L'ordine diverso non è un difetto. Non pretendere le parole esatte del testo.
+- Dividi il testo in concetti (escludi i titoli): ${multi ? "da 4 a 30" : "da 3 a 10"}. Ogni concetto copre una o più frasi.
+- Per ogni concetto scegli il "tipo":
+  "nozione" = quello che il professore vuole sentirsi dire all'esame: definizioni, meccanismi, fasi, cause ed effetti, nomi, dati chiave.
+  "contorno" = introduzioni, contesto generale, esempi, frasi di passaggio, curiosità. Se lo studente lo dice è un piccolo valore aggiunto; se non lo dice NON è un errore.
+- Per ogni concetto scegli lo "stato":
+  "top" = detto bene E collegato ad altri concetti (cause, conseguenze, confronti), mostra di aver capito il perché
+  "ok" = detto bene, corretto e abbastanza completo
+  "part" = accennato ma vago o incompleto: poteva approfondire
+  "miss" = una nozione non detta
+  "err" = detto qualcosa di sbagliato o in contraddizione con il testo
+  "skip" = un contorno non detto (usalo solo per il tipo "contorno")
+- Commento per lo studente, dai del tu, massimo 28 parole, concreto: cosa manca, cosa correggere, o cosa ha fatto bene. Per "skip" scrivi in breve cosa avrebbe potuto aggiungere.
+- Voto in trentesimi basato soprattutto sulle nozioni: nozioni ok/top alzano il voto, nozioni mancanti lo abbassano, gli errori pesano di più. Il contorno può aggiungere al massimo 1-2 punti. Uno studente che dice tutte le nozioni in modo corretto ma salta le introduzioni merita comunque 28-30.
+- Sintesi: 1-2 frasi rivolte allo studente, con il consiglio più utile.
+
+Rispondi SOLO con JSON valido in questa forma:
+{"concetti":[{"titolo":"max 6 parole","tipo":"nozione|contorno","stato":"top|ok|part|miss|err|skip","commento":"...","frasi":["${pns[0]}-1","${pns[0]}-2"]}],"voto":27,"sintesi":"..."}`;
+  const out = await S.sample.json(prompt, { modelTier:"default" });
+  if (!out || !Array.isArray(out.concetti)) throw { code:"invalid_json" };
+  const concetti = out.concetti.map(c => {
+    const refs = (Array.isArray(c.frasi)?c.frasi:[]).map(x => String(x).match(/^(\d+)\s*-\s*(\d+)$/)).filter(Boolean)
+      .map(m => [Number(m[1]), Number(m[2])]).filter(([pn, si]) => pns.includes(pn) && S.pages[pn].sents[si] && !S.pages[pn].sents[si].head);
+    const tipo = c.tipo === "contorno" ? "contorno" : "nozione";
+    let stato = STATES.includes(c.stato) ? c.stato : "part";
+    if (stato === "skip" && tipo === "nozione") stato = "miss";
+    if (stato === "miss" && tipo === "contorno") stato = "skip";
+    return { titolo: String(c.titolo||"Concetto").slice(0,80), tipo, stato, commento: String(c.commento||"").slice(0,300), refs };
+  }).filter(c => c.refs.length);
+  if (!concetti.length) throw { code:"invalid_json" };
+  const v = Number(out.voto);
+  return { concetti, voto: Number.isFinite(v) ? Math.max(0, Math.min(30, Math.round(v))) : votoDa(concetti), sintesi: String(out.sintesi||"").slice(0,500), ai:true };
+}
+$("evalBtn").addEventListener("click", async () => {
+  if (S.listening && S.dict) { try { await S.dict.stop(); } catch(e){} setRec(false); }
+  saveText();
+  const se = sess(); const transcript = $("txt").value.trim(); const pns = activePages();
+  for (const pn of pns) await prepPage(pn);
+  $("evalBtn").disabled = true;
+  $("fbBody").innerHTML = '<div class="thinking"><span class="spin"></span>' + (pns.length > 1 ? "Confronto il tuo discorso con tutte le pagine del capitolo…" : "Confronto quello che hai detto con la pagina…") + '</div>';
+  if (window.matchMedia("(max-width:1040px)").matches) $("fbCard").scrollIntoView({block:"start", behavior:"smooth"});
+  let r;
+  if (S.sample) {
+    try { r = await aiEval(pns, transcript); }
+    catch(e){
+      if (e && e.code === "not_granted") { S.sample = null; setAiChip(); }
+      r = localEval(pns, transcript);
+      r.sintesi = (e && e.code === "rate_limited" ? "L'AI è occupata in questo momento. " : e && e.code === "bad_key" ? "La chiave Anthropic non è valida (controlla le impostazioni). " : e && e.code === "credit" ? "Il credito Anthropic è finito. " : "Non sono riuscito a usare l'AI. ") + r.sintesi;
+    }
+  } else r = localEval(pns, transcript);
+  r.at = Date.now(); se.r = r; store();
+  renderResult(true); analyze(); paintThumbStatus();
+});
+$("resetBtn").addEventListener("click", () => {
+  if (S.listening && S.dict) S.dict.stop().catch(()=>{});
+  $("txt").value = ""; S.partial = ""; $("partial").textContent = "";
+  const se = sess(); se.t = ""; se.r = null; store();
+  renderResult(false); analyze(); paintThumbStatus();
+});
+
+function distBar(cs){
+  const d = document.createElement("div"); d.className = "dist";
+  if (!cs.length) { d.classList.add("none"); return d; }
+  ["top","ok","part","miss","err","skip"].forEach(st => { const k = cs.filter(c => c.stato === st).length; if (!k) return; const s = document.createElement("span"); s.className = "bg-" + st; s.style.flex = String(k); s.title = LBL[st] + ": " + k; d.appendChild(s); });
+  return d;
+}
+function renderResult(animate){
+  const P = S.pages[S.cur]; const r = sess().r;
+  const marks = $("marks"); marks.textContent = "";
+  if (P && P.els) P.sents.forEach(s => s.els && s.els.forEach(el => el.classList.remove(...STATES, "focus")));
+  if (!r) {
+    $("fbBody").innerHTML = '<p class="empty">' + (S.mode === "chapter"
+      ? "Ripeti tutto il capitolo come all'esame, senza fermarti pagina per pagina. Alla fine premi “Ho finito, valutami”."
+      : "Quando hai finito premi “Ho finito, valutami”. Qui vedrai cosa hai sbagliato, dimenticato, cosa approfondire e cosa è andato bene.") + '</p>';
+    return;
+  }
+  const order = { err:0, miss:1, part:2, ok:3, top:4, skip:5 };
+  const cs = r.concetti.map((c, i) => ({...c, i})).sort((a,b) => order[a.stato]-order[b.stato] || (a.tipo==="nozione"?-1:1) || a.refs[0][0]-b.refs[0][0]);
+  const box = document.createElement("div"); box.style.cssText = "display:flex;flex-direction:column;gap:.9rem";
+  const noz = r.concetti.filter(c => c.tipo === "nozione"), nozOk = noz.filter(c => c.stato === "ok" || c.stato === "top").length;
+  const head = document.createElement("div"); head.className = "score";
+  head.innerHTML = `<div class="grade">${r.voto}<small>/30</small></div><div class="meta"><span>${nozOk} nozioni su ${noz.length} dette bene</span><span>${r.ai ? "Valutato con AI" : "Valutazione semplice"}${S.mode === "chapter" ? " · p. " + S.saved.c.a + "–" + S.saved.c.b : ""}</span></div>`;
+  box.appendChild(head); box.appendChild(distBar(r.concetti));
+  if (r.sintesi) { const p = document.createElement("p"); p.className = "summary"; p.textContent = r.sintesi; box.appendChild(p); }
+  const list = document.createElement("div"); list.className = "fbl";
+  cs.forEach((c, k) => {
+    const b = document.createElement("button"); b.className = "pop " + c.stato + (animate ? " enter" : "");
+    if (animate) b.style.animationDelay = Math.min(k*60, 1000) + "ms";
+    b.dataset.i = c.i;
+    b.innerHTML = `<span class="n bg-${c.stato}">${c.i+1}</span><span class="h"><span></span><span class="imp"></span></span><span class="tt"></span><span class="cm"></span>`;
+    b.querySelector(".h span").textContent = LBL[c.stato];
+    b.querySelector(".imp").textContent = (S.mode === "chapter" ? "p. " + c.refs[0][0] + " · " : "") + c.tipo;
+    b.querySelector(".tt").textContent = c.titolo; b.querySelector(".cm").textContent = c.commento;
+    b.addEventListener("click", () => focusConcept(c.i, true));
+    list.appendChild(b);
+  });
+  box.appendChild(list);
+  $("fbBody").textContent = ""; $("fbBody").appendChild(box);
+  if (!P || !P.els) return;
+  r.concetti.forEach((c, i) => {
+    const here = c.refs.filter(([pn]) => pn === S.cur); if (!here.length) return;
+    const rects = [];
+    here.forEach(([, si]) => { const s = P.sents[si]; if (!s) return; if (c.stato !== "skip") s.els.forEach(el => el.classList.add(c.stato)); rects.push(...s.rects); });
+    if (!rects.length) return;
+    const left = Math.min(...rects.map(x => x.l)), top = Math.min(...rects.map(x => x.t)), bottom = Math.max(...rects.map(x => x.t + x.h));
+    const x = Math.max(0.02, left - 0.028);
+    const bar = document.createElement("i"); bar.className = "mbar bg-" + c.stato + (c.stato === "skip" ? " skip" : "");
+    bar.style.left = (x*100) + "%"; bar.style.top = (top*100) + "%"; bar.style.height = ((bottom-top)*100) + "%";
+    marks.appendChild(bar);
+    const pin = document.createElement("button"); pin.className = "pin bg-" + c.stato; pin.textContent = i+1;
+    pin.style.left = Math.max(1.8, (x - 0.022)*100) + "%"; pin.style.top = (top*100) + "%";
+    pin.setAttribute("aria-label", LBL[c.stato] + ": " + c.titolo);
+    pin.addEventListener("click", () => focusConcept(i, false));
+    marks.appendChild(pin);
+  });
+}
+async function focusConcept(i, fromCard){
+  const r = sess().r; if (!r) return;
+  const c = r.concetti[i];
+  if (fromCard && c.refs[0][0] !== S.cur) await showPage(c.refs[0][0]);
+  const P = S.pages[S.cur];
+  P.sents.forEach(s => s.els && s.els.forEach(el => el.classList.remove("focus")));
+  c.refs.filter(([pn]) => pn === S.cur).forEach(([, si]) => P.sents[si].els.forEach(el => el.classList.add("focus")));
+  document.querySelectorAll(".pop").forEach(b => b.classList.toggle("focus", Number(b.dataset.i) === i));
+  const ref = c.refs.find(([pn]) => pn === S.cur);
+  const target = fromCard ? (ref && P.sents[ref[1]].els[0]) : document.querySelector(`.pop[data-i="${i}"]`);
+  if (target) target.scrollIntoView({block:"center", behavior:"smooth"});
+}
+function pageConcepts(n){
+  if (!S.saved) return null;
+  if (S.mode === "chapter") { const r = sess().r; return r && inRange(n) ? r.concetti.filter(c => c.refs[0][0] === n) : null; }
+  const s = S.saved.p[n]; return s && s.r ? s.r.concetti : null;
+}
+
+/* ---------- valutazione finale ---------- */
+function openFinal(){
+  const mb = $("mBody"); $("mTitle").textContent = S.name;
+  let cs = [], voto = 0, note = "";
+  if (S.mode === "chapter") {
+    const r = sess().r; const c = chapters().find(c => c.a === S.saved.c.a && c.b === S.saved.c.b);
+    $("mEyebrow").textContent = (c ? c.title : "Capitolo") + " · pagine " + S.saved.c.a + "–" + S.saved.c.b;
+    if (r) { cs = r.concetti; voto = r.voto; note = r.sintesi || ""; }
+  } else {
+    $("mEyebrow").textContent = "Pagine ripetute una alla volta";
+    const done = Object.entries(S.saved.p).filter(([, s]) => s.r);
+    done.forEach(([, s]) => s.r.concetti.forEach(c => cs.push(c)));
+    if (done.length) { voto = Math.round(done.reduce((a,[,s])=>a+s.r.voto,0)/done.length); note = `Media di ${done.length} ${done.length === 1 ? "pagina" : "pagine"}.`; }
+  }
+  if (!cs.length) mb.innerHTML = '<p class="empty">Non c\'è ancora niente da valutare. Ripeti una pagina o un capitolo e premi “Ho finito, valutami”.</p>';
+  else {
+    const noz = cs.filter(c => c.tipo === "nozione"), nozOk = noz.filter(c => c.stato === "ok" || c.stato === "top").length;
+    const errs = cs.filter(c => c.stato === "err").length;
+    const todo = cs.filter(c => ["err","miss","part"].includes(c.stato));
+    const pr = { err:0, miss:1, part:2 }; todo.sort((a,b) => pr[a.stato]-pr[b.stato] || (a.tipo==="nozione"?-1:1));
+    mb.innerHTML = `<div style="display:flex;flex-direction:column;gap:1.1rem">
+      <div class="kpis"><div class="kpi"><div class="v">${voto}<span style="font-size:.95rem;color:var(--faint)">/30</span></div><div class="k">Voto</div></div>
+      <div class="kpi"><div class="v">${nozOk}/${noz.length}</div><div class="k">Nozioni dette bene</div></div>
+      <div class="kpi"><div class="v">${errs}</div><div class="k">Concetti sbagliati</div></div></div>
+      <div id="mDist"></div><p class="summary" id="mNote"></p>
+      <div style="display:flex;flex-direction:column;gap:.3rem"><div class="eyebrow">Da ripassare${todo.length ? " · " + todo.length : ""}</div>
+      ${todo.length ? '<ul class="todo" id="todoL"></ul>' : '<p class="empty">Niente da ripassare. Ottimo lavoro.</p>'}</div></div>`;
+    $("mDist").appendChild(distBar(cs)); $("mNote").textContent = note;
+    const ul = $("todoL");
+    if (ul) todo.slice(0, 24).forEach(c => { const li = document.createElement("li"); li.innerHTML = `<span class="tag bg-${c.stato}"></span><span class="x"></span><span class="p">p. ${c.refs[0][0]}</span>`; li.querySelector(".tag").textContent = SHORT[c.stato]; li.querySelector(".x").textContent = c.titolo; ul.appendChild(li); });
+  }
+  $("modal").hidden = false; $("mClose").focus();
+}
+$("finalBtn").addEventListener("click", openFinal);
+$("mClose").addEventListener("click", () => $("modal").hidden = true);
+$("modal").addEventListener("click", e => { if (e.target === $("modal")) $("modal").hidden = true; });
+
+/* ---------- navigazione e file ---------- */
+function closeDrawer(){ document.body.classList.remove("drawer"); }
+$("railBtn").addEventListener("click", () => { document.body.classList.toggle("drawer"); setTimeout(markThumb, 260); });
+$("scrim").addEventListener("click", closeDrawer);
+$("prev").addEventListener("click", () => showPage(S.cur - 1));
+$("next").addEventListener("click", () => showPage(S.cur + 1));
+$("goto").addEventListener("change", () => { const n = parseInt($("goto").value); if (n) showPage(n); else $("goto").value = S.cur; });
+$("goto").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("goto").blur(); } });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { $("modal").hidden = true; closeDrawer(); }
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.key === "/" || (e.key === "k" && (e.metaKey || e.ctrlKey))) { e.preventDefault(); $("q").focus(); }
+  else if (e.key === "ArrowRight" || e.key === "PageDown") showPage(S.cur + 1);
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") showPage(S.cur - 1);
+});
+$("file").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  if (S.listening && S.dict) S.dict.stop().catch(()=>{});
+  saveText();
+  const buf = new Uint8Array(await f.arrayBuffer());
+  await openPdf(buf, f.name.replace(/\.pdf$/i, ""), "f:" + f.name + ":" + f.size);
+  e.target.value = "";
+});
+let rz = 0, lastW = innerWidth;
+addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { const P = S.pages[S.cur]; if (P) drawCanvas(P); }, 200); });
+function setAiChip(){}
+
+/* ---------- avvio ---------- */
+/* ---------- servizi esterni: chiavi salvate solo su questo dispositivo ---------- */
+const KEYS = { dg:"ripasso:key:deepgram", an:"ripasso:key:anthropic" };
+function getKey(k){ try{ return (localStorage.getItem(KEYS[k]) || "").trim(); }catch(e){ return ""; } }
+function setKey(k, v){ try{ if (v) localStorage.setItem(KEYS[k], v); else localStorage.removeItem(KEYS[k]); }catch(e){} }
+
+const COMMON = new Set("capitolo paragrafo processo avviene vengono durante diverso diversi diverse sempre quindi grande grandi esempio infatti inoltre secondo stesso stessa questo quello essere ovvero mentre attraverso direttamente produrre prodotti numero insieme altri parte importante possono abbiamo questa quella invece dunque perche anche ancora tramite rispetto infine".split(" "));
+/* Parole della dispensa da suggerire alla trascrizione (termini tecnici) */
+function keyterms(){
+  const freq = new Map(), heads = new Set();
+  activePages().forEach(pn => { const P = S.pages[pn]; if (!P) return; P.sents.forEach(s => {
+    (s.text.match(WORD_RE) || []).forEach(w => {
+      const n = norm(w); if (n.length < 6 || STOP.has(n) || COMMON.has(n) || /^\d+$/.test(n)) return;
+      const k = w.toLowerCase(); freq.set(k, (freq.get(k) || 0) + 1); if (s.head) heads.add(k);
+    });
+  }); });
+  return [...freq.entries()].sort((x, y) => (heads.has(y[0]) - heads.has(x[0])) || (y[1] - x[1]) || (y[0].length - x[0].length)).slice(0, 40).map(e => e[0]);
+}
+
+/* Deepgram: trascrizione dal vivo con il microfono del dispositivo */
+function makeDeepgram(key){
+  const L = { state:[], partial:[], final:[] };
+  const emit = (k, v) => L[k].forEach(f => { try{ f(v); }catch(e){} });
+  let ws = null, ctx = null, stream = null, src = null, node = null, queue = [], running = false, closing = null;
+  function down(f32, rate){
+    const ratio = rate / 16000, len = Math.floor(f32.length / ratio), out = new Int16Array(len);
+    for (let i = 0; i < len; i++) {
+      const a = Math.floor(i * ratio), b = Math.min(f32.length, Math.floor((i + 1) * ratio));
+      let s = 0; for (let j = a; j < b; j++) s += f32[j];
+      const v = Math.max(-1, Math.min(1, s / Math.max(1, b - a)));
+      out[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+    }
+    return out.buffer;
+  }
+  function stopAudio(){
+    try{ node && (node.onaudioprocess = null); node && node.disconnect(); src && src.disconnect(); }catch(e){}
+    try{ stream && stream.getTracks().forEach(t => t.stop()); }catch(e){}
+    try{ ctx && ctx.state !== "closed" && ctx.close(); }catch(e){}
+    node = src = stream = ctx = null; queue = [];
+  }
+  function finish(reason){
+    if (!running) return;
+    running = false; stopAudio();
+    emit("state", { state:"idle", reason });
+  }
+  function onMsg(ev){
+    let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+    if (m.type !== "Results" || !m.channel) return;
+    const t = ((m.channel.alternatives || [])[0] || {}).transcript || "";
+    if (m.is_final) { if (t.trim()) emit("final", { text:" " + t.trim() }); emit("partial", { text:"" }); }
+    else emit("partial", { text:t });
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && running) api.stop("hidden"); });
+  const api = {
+    onState(f){ L.state.push(f); }, onPartial(f){ L.partial.push(f); }, onFinal(f){ L.final.push(f); },
+    start(){
+      if (running) return Promise.resolve();
+      running = true; emit("state", { state:"starting" });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      try { ctx = new AC(); } catch(e){ running = false; return Promise.reject({ code:"unavailable" }); }
+      const resumed = ctx.resume().catch(() => {});
+      return (async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { code:"unavailable" };
+        try { stream = await navigator.mediaDevices.getUserMedia({ audio:{ channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); }
+        catch(e){ throw { code: e && e.name === "NotFoundError" ? "no_mic" : "not_granted" }; }
+        await resumed;
+        if (!running) throw { code:"stopped" };
+        const q = new URLSearchParams({ model:"nova-3", language:"it", interim_results:"true", smart_format:"true", punctuate:"true", encoding:"linear16", sample_rate:"16000", channels:"1", endpointing:"400" });
+        keyterms().forEach(k => q.append("keyterm", k));
+        ws = new WebSocket("wss://api.deepgram.com/v1/listen?" + q.toString(), ["token", key]);
+        ws.binaryType = "arraybuffer";
+        src = ctx.createMediaStreamSource(stream);
+        node = ctx.createScriptProcessor(4096, 1, 1);
+        const rate = ctx.sampleRate;
+        node.onaudioprocess = e => {
+          const buf = down(e.inputBuffer.getChannelData(0), rate);
+          if (ws && ws.readyState === 1) { while (queue.length) ws.send(queue.shift()); ws.send(buf); }
+          else if (queue.length < 40) queue.push(buf);
+        };
+        src.connect(node); node.connect(ctx.destination);
+        const sock = ws;
+        await new Promise((res, rej) => {
+          sock.onopen = () => res();
+          sock.onerror = () => rej({ code:"connect" });
+          sock.onclose = () => rej({ code:"connect" });
+        });
+        sock.onmessage = onMsg;
+        sock.onerror = () => {};
+        sock.onclose = () => { if (closing) { closing(); closing = null; } if (ws === sock) { ws = null; finish("dropped"); } };
+        if (!running) { try{ sock.close(); }catch(e){} throw { code:"stopped" }; }
+        emit("state", { state:"listening" });
+      })().catch(e => { const s = ws; ws = null; try{ s && s.close(); }catch(x){} if (!running) throw { code:"stopped" }; running = false; stopAudio(); emit("state", { state:"idle" }); throw e; });
+    },
+    stop(reason){
+      const sock = ws;
+      if (!running && !sock) return Promise.resolve();
+      ws = null;
+      finish(typeof reason === "string" ? reason : "user");
+      if (!sock || sock.readyState !== 1) { try{ sock && sock.close(); }catch(e){} return Promise.resolve(); }
+      /* chiede a Deepgram di mandare le ultime parole, poi chiude */
+      return new Promise(res => {
+        closing = res;
+        sock.onclose = () => { if (closing) { closing(); closing = null; } };
+        try{ sock.send(JSON.stringify({ type:"CloseStream" })); }catch(e){}
+        setTimeout(() => { try{ sock.close(); }catch(e){} if (closing) { closing(); closing = null; } }, 2500);
+      });
+    }
+  };
+  return api;
+}
+
+/* Riconoscimento vocale di Safari / Chrome: gratis */
+function makeWebSpeech(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const L = { state:[], partial:[], final:[] };
+  const emit = (k, v) => L[k].forEach(f => { try{ f(v); }catch(e){} });
+  let rec = null, running = false, interim = "", done = new Set(), fails = 0, onEnd = null;
+  function flush(){ if (interim.trim()) emit("final", { text:" " + interim.trim() }); interim = ""; emit("partial", { text:"" }); }
+  function create(firstResolve, firstReject){
+    const r = new SR(); rec = r; done = new Set(); interim = "";
+    r.lang = "it-IT"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    r.onstart = () => { fails = 0; if (firstResolve) { firstResolve(); firstResolve = firstReject = null; emit("state", { state:"listening" }); } };
+    r.onresult = e => {
+      if (r !== rec) return;
+      let tmp = "";
+      for (let i = 0; i < e.results.length; i++) {
+        const res = e.results[i], t = res[0] ? res[0].transcript : "";
+        if (res.isFinal) { if (!done.has(i)) { done.add(i); if (t.trim()) emit("final", { text:" " + t.trim() }); } }
+        else tmp += t;
+      }
+      interim = tmp; emit("partial", { text:tmp });
+    };
+    r.onerror = e => {
+      const c = e && e.error;
+      if (c === "not-allowed" || c === "service-not-allowed") { if (firstReject) { firstReject({ code: c === "service-not-allowed" ? "siri" : "not_granted" }); firstResolve = firstReject = null; } else halt("denied"); running = false; }
+      else if (c === "audio-capture") { if (firstReject) { firstReject({ code:"no_mic" }); firstResolve = firstReject = null; } running = false; }
+      else if (c === "language-not-supported") { if (firstReject) { firstReject({ code:"unavailable" }); firstResolve = firstReject = null; } running = false; }
+    };
+    r.onend = () => {
+      if (r !== rec) return;
+      flush();
+      if (onEnd) { const f = onEnd; onEnd = null; f(); }
+      if (running && ++fails < 6) setTimeout(() => { if (running) { try { create(); rec.start(); } catch(e){ halt("dropped"); } } }, 200);
+      else if (running) halt("dropped");
+      else if (firstReject) { firstReject({ code:"unavailable" }); firstResolve = firstReject = null; }
+    };
+    return r;
+  }
+  function halt(reason){ const was = running; running = false; if (was || reason) emit("state", { state:"idle", reason }); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && running) api.stop("hidden"); });
+  const api = {
+    engine:"safari",
+    onState(f){ L.state.push(f); }, onPartial(f){ L.partial.push(f); }, onFinal(f){ L.final.push(f); },
+    start(){
+      if (running) return Promise.resolve();
+      running = true; fails = 0; emit("state", { state:"starting" });
+      return new Promise((res, rej) => {
+        try { create(res, e => { running = false; emit("state", { state:"idle" }); rej(e); }).start(); }
+        catch(e){ running = false; emit("state", { state:"idle" }); rej({ code:"unavailable" }); }
+      });
+    },
+    stop(reason){
+      if (!running) return Promise.resolve();
+      running = false;
+      const r = rec;
+      return new Promise(res => {
+        let ok = false; const end = () => { if (ok) return; ok = true; emit("state", { state:"idle", reason: typeof reason === "string" ? reason : "user" }); res(); };
+        onEnd = end; setTimeout(() => { if (!ok) { flush(); end(); } }, 1200);
+        try { r && r.stop(); } catch(e){ end(); }
+      });
+    }
+  };
+  return api;
+}
+
+/* Valutazione con Claude, dentro l'abbonamento: copia il testo e apre il prototipo */
+const CLAUDE_APP = "https://claude.ai/artifact/3iLVSWoNfvsv85sJR2Rr2J";
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; } catch(e){}
+  const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0;top:0";
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand("copy"); } catch(e){} ta.remove(); return ok;
+}
+$("aiChip").addEventListener("click", async () => {
+  saveText();
+  const t = $("txt").value.trim();
+  if (!t) { $("aiTxt").textContent = "Prima ripeti qualcosa"; setTimeout(() => $("aiTxt").textContent = "Valuta con Claude", 2200); return; }
+  const w = window.open(CLAUDE_APP, "_blank"); if (w) { try { w.opener = null; } catch(e){} }
+  const ok = await copyText(t);
+  const where = S.mode === "chapter" ? "il capitolo da pagina " + S.saved.c.a + " a " + S.saved.c.b : "pagina " + S.cur;
+  $("fbBody").insertAdjacentHTML("afterbegin", '<div class="note handoff"></div>');
+  $("fbBody").querySelector(".handoff").textContent = (ok ? "Testo copiato. " : "Non sono riuscito a copiare: seleziona la trascrizione e copiala tu. ") +
+    "Su Claude apri lo stesso PDF, vai su " + where + ", tocca la trascrizione, incolla e premi “Ho finito, valutami”." + (w ? "" : " Se la pagina di Claude non si è aperta, consenti i popup.");
+  $("aiTxt").textContent = ok ? "Copiato ✓" : "Valuta con Claude";
+  setTimeout(() => $("aiTxt").textContent = "Valuta con Claude", 2500);
+});
+
+/* Pannello impostazioni */
+const SAFARI = makeWebSpeech();
+let DG = null;
+if (SAFARI) wireDictation(SAFARI);
+function engineText(){ return S.dict && S.dict.engine === "deepgram" ? "Ora uso: Deepgram (più preciso)." : SAFARI ? "Ora uso: voce di Safari (gratis)." : "Questo browser non ha il riconoscimento vocale: usa Safari su iPad o Chrome sul computer."; }
+function applyKeys(){
+  const dg = getKey("dg");
+  if (S.dict && S.listening) S.dict.stop().catch(() => {});
+  DG = dg ? makeDeepgram(dg) : null;
+  if (DG) { DG.engine = "deepgram"; wireDictation(DG); } else { S.dict = SAFARI; }
+  $("engineNow").textContent = engineText();
+}
+function useSafariInstead(){
+  if (!SAFARI) return false;
+  S.dict = SAFARI; $("engineNow").textContent = engineText(); return true;
+}
+function openSettings(msg){
+  $("kDg").value = getKey("dg"); $("setSt").textContent = msg || ""; $("engineNow").textContent = engineText();
+  $("setModal").hidden = false;
+  setTimeout(() => $("setClose").focus(), 30);
+}
+function closeSettings(){ $("setModal").hidden = true; }
+function stLine(ok, text){ const d = document.createElement("div"); d.className = ok ? "ok" : "ko"; d.textContent = (ok ? "✓ " : "✕ ") + text; $("setSt").appendChild(d); }
+async function testKeys(){
+  const dg = $("kDg").value.trim();
+  $("setSt").textContent = "";
+  if (!dg) { stLine(false, "Nessuna chiave: va bene, uso la voce di Safari."); return; }
+  $("setTest").disabled = true;
+  const wait = document.createElement("div"); wait.textContent = "Provo la chiave…"; $("setSt").appendChild(wait);
+  const ok = await new Promise(res => {
+    let s; try { s = new WebSocket("wss://api.deepgram.com/v1/listen?model=nova-3&language=it&encoding=linear16&sample_rate=16000", ["token", dg]); } catch(e){ return res(false); }
+    const t = setTimeout(() => { try{ s.close(); }catch(e){} res(false); }, 8000);
+    s.onopen = () => { clearTimeout(t); try{ s.send(JSON.stringify({ type:"CloseStream" })); s.close(); }catch(e){} res(true); };
+    s.onerror = () => { clearTimeout(t); res(false); };
+  });
+  wait.remove(); $("setTest").disabled = false;
+  stLine(ok, ok ? "Deepgram: chiave valida." : "Deepgram: la chiave non funziona, il credito è finito o manca la connessione.");
+}
+$("setBtn").addEventListener("click", () => openSettings());
+$("setClose").addEventListener("click", closeSettings);
+$("setModal").addEventListener("click", e => { if (e.target === $("setModal")) closeSettings(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSettings(); });
+$("setTest").addEventListener("click", testKeys);
+$("setForget").addEventListener("click", () => { setKey("dg", ""); $("kDg").value = ""; applyKeys(); $("setSt").textContent = "Chiave cancellata da questo dispositivo."; });
+document.querySelectorAll(".eye").forEach(b => b.addEventListener("click", () => {
+  const i = $(b.dataset.for); const show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "Nascondi" : "Mostra";
+}));
+$("setForm").addEventListener("submit", e => { e.preventDefault(); setKey("dg", $("kDg").value.trim()); applyKeys(); closeSettings(); });
+
+/* ---------- avvio ---------- */
+const aiReady = Promise.resolve();
+applyKeys();
+
+openPdf(b64ToBytes(SAMPLE_B64), "Esempio · Biologia", "esempio-biologia");
+})();
+</script>
