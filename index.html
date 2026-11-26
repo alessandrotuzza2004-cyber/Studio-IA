@@ -19,10 +19,10 @@
   color-scheme:dark;
   --bg:#0a0a0b; --rail:#0e0e10; --surface:#141416; --surface-2:#1c1c1f; --surface-3:#242428; --fg:#ededef; --muted:#a1a1aa; --faint:#71717a; --line:#232326; --line-2:#323237;
   --pri:#fafafa; --on-pri:#0a0a0b; --accent:#f5d547; --focus:#8ab4ff;
-  --c-top:#0b6b3a; --c-ok:#2f9e5b; --c-part:#e8850c; --c-miss:#e03131; --c-err:#8f1d1d; --c-skip:#8a8f99;
-  --mk-live:#fff1a1; --mk-word:#ffd84d; --mk-touch:#eef0f4; --mk-hit:#c9d4ff;
-  --mk-top:#a3e2bb; --mk-ok:#d8f6e1; --mk-part:#ffe0b8; --mk-miss:#ffd6d6; --mk-err:#efb3b3;
-  --t-top:#4ade80; --t-ok:#86efac; --t-part:#fdba74; --t-miss:#f87171; --t-err:#e8807a; --t-skip:#a1a1aa;
+  --c-top:#2f9e5b; --c-ok:#2f9e5b; --c-part:#e0ad00; --c-miss:#e03131; --c-err:#e03131; --c-skip:#8a8f99;
+  --mk-live:#ececf0; --mk-word:#ffd84d; --mk-touch:#eef0f4; --mk-hit:#c9d4ff; --mk-tgt:#f4f4f6; --ink:#25282e;
+  --mk-top:#c9f0d6; --mk-ok:#c9f0d6; --mk-part:#fff0a3; --mk-miss:#ffd2d2; --mk-err:#ffd2d2;
+  --t-top:#4ade80; --t-ok:#4ade80; --t-part:#facc15; --t-miss:#f87171; --t-err:#f87171; --t-skip:#a1a1aa;
   --sh-2:0 1px 2px rgba(0,0,0,.4),0 16px 40px -16px rgba(0,0,0,.8);
   --sh-page:0 0 0 1px rgba(255,255,255,.04),0 30px 60px -30px rgba(0,0,0,.9);
   --f:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -118,13 +118,14 @@ button{cursor:pointer}
 .layer{position:absolute;inset:0;pointer-events:none}
 .layer i{position:absolute;display:block}
 .mk{border-radius:3px 6px 4px 7px / 6px 3px 7px 4px;transition:background-color .4s ease,opacity .4s ease;opacity:0}
-.mk.touched{background:var(--mk-touch);opacity:1}
-.mk.live{background:var(--mk-live);opacity:1}
+.mk.tgt{background:var(--mk-tgt);opacity:1}
+.mk.touched{opacity:1;box-shadow:inset 0 -2px 0 rgba(37,40,46,.62)}
+.mk.live{background:var(--mk-live);opacity:1;box-shadow:inset 0 -3px 0 var(--ink)}
 .mk.top{background:var(--mk-top);opacity:1}
 .mk.ok{background:var(--mk-ok);opacity:1}
 .mk.part{background:var(--mk-part);opacity:1}
 .mk.miss{background:var(--mk-miss);opacity:1}
-.mk.err{background:var(--mk-err) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4' viewBox='0 0 8 4'%3E%3Cpath d='M0 3 Q2 0 4 3 T8 3' fill='none' stroke='%238f1d1d' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x left bottom/8px 4px;opacity:1}
+.mk.err{background:var(--mk-err);opacity:1}
 .mk.focus{box-shadow:0 0 0 2px rgba(10,10,11,.55)}
 .wd{background:var(--mk-word);border-radius:3px 5px 3px 6px;clip-path:inset(0 100% 0 0);opacity:0}
 .wd.recent{opacity:1;clip-path:inset(0 0 0 0);transition:clip-path .35s ease-out}
@@ -153,7 +154,7 @@ button{cursor:pointer}
 .sec{padding:1.1rem 1.15rem;display:flex;flex-direction:column;gap:.9rem;border-bottom:1px solid var(--line)}
 .sec:last-child{border-bottom:0}
 h2{font-weight:600;font-size:.95rem;margin:0;letter-spacing:-.01em}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
 .seg button{border:0;background:transparent;border-radius:6px;height:30px;font-weight:500;font-size:.82rem;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--surface-3);color:var(--fg)}
 .target{display:flex;flex-direction:column;gap:.15rem;padding:0 .1rem}
@@ -192,6 +193,13 @@ h2{font-weight:600;font-size:.95rem;margin:0;letter-spacing:-.01em}
 /* ---------- risultati ---------- */
 .res-h{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .score{display:flex;align-items:flex-end;gap:1rem}
+.crit{display:flex;flex-direction:column;gap:.55rem;padding:.75rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.cr{display:grid;grid-template-columns:1fr auto;gap:.15rem .6rem;align-items:center;font-size:.78rem}
+.cr .cn{grid-column:1/-1;color:var(--faint);font-size:.74rem;line-height:1.4}
+.dots{display:flex;gap:3px}.dots i{width:14px;height:5px;border-radius:3px;background:var(--surface-3)}.dots i.on{background:var(--fg)}
+.semst{font-size:.72rem;color:var(--faint);display:flex;align-items:center;gap:.4rem;line-height:1.35}
+.semst .d{width:6px;height:6px;border-radius:50%;background:var(--faint);flex:none}
+.semst.ready .d{background:#4ade80}.semst.loading .d{background:#facc15}
 .grade{font-weight:600;font-size:2.6rem;line-height:.9;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
 .grade small{font-size:.9rem;color:var(--faint);font-weight:500;letter-spacing:0}
 .score .meta{display:flex;flex-direction:column;gap:.15rem;font-size:.76rem;color:var(--muted);padding-bottom:.1rem}
@@ -210,6 +218,7 @@ h2{font-weight:600;font-size:.95rem;margin:0;letter-spacing:-.01em}
 .pop.top .h{color:var(--t-top)}.pop.ok .h{color:var(--t-ok)}.pop.part .h{color:var(--t-part)}.pop.miss .h{color:var(--t-miss)}.pop.err .h{color:var(--t-err)}.pop.skip .h{color:var(--t-skip)}
 @media (prefers-reduced-motion:no-preference){.pop.enter{animation:rise .4s cubic-bezier(.2,.8,.2,1) both}}
 @keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.sw.ul{background:transparent!important;border-radius:0;border-bottom:2.5px solid #d4d4d8;height:8px}
 .legend{display:grid;grid-template-columns:1fr 1fr;gap:.45rem .8rem;font-size:.74rem;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:.5rem}
 .sw{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
@@ -331,6 +340,7 @@ body.kbd .pager{display:none}
     <section class="sec dock">
       <div class="seg" role="group" aria-label="Cosa vuoi ripetere">
         <button id="mPage" aria-pressed="true">Una pagina</button>
+        <button id="mPar" aria-pressed="false">Un paragrafo</button>
         <button id="mChap" aria-pressed="false">Un capitolo</button>
       </div>
       <div class="target">
@@ -357,6 +367,7 @@ body.kbd .pager{display:none}
         <button data-k="next" aria-label="Pagina successiva"><svg class="ico" viewBox="0 0 20 20"><path d="m7.5 4 6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button data-k="done" class="done">Fine</button>
       </div>
+      <div class="semst" id="semSt" hidden><span class="d"></span><span id="semTxt"></span></div>
       <div class="meter"><span id="covName">Pagina</span><div class="track"><div id="covBar"></div></div><b id="covLbl">0%</b></div>
       <div class="actions">
         <button class="btn primary" id="evalBtn" disabled>Ho finito, valutami</button>
@@ -370,12 +381,10 @@ body.kbd .pager{display:none}
     </section>
     <section class="sec">
       <div class="legend" aria-label="Legenda dei colori">
-        <span><i class="sw" style="background:var(--c-top)"></i>Perfetto e collegato</span>
         <span><i class="sw" style="background:var(--c-ok)"></i>Detto bene</span>
-        <span><i class="sw" style="background:var(--c-part)"></i>Potevi approfondire</span>
-        <span><i class="sw" style="background:var(--c-miss)"></i>Dimenticato</span>
-        <span><i class="sw" style="background:var(--c-err)"></i>Concetto sbagliato</span>
-        <span><i class="sw" style="background:transparent;border:1.5px dashed var(--c-skip)"></i>Facoltativo</span>
+        <span><i class="sw" style="background:var(--c-part)"></i>Detto in parte</span>
+        <span><i class="sw" style="background:var(--c-miss)"></i>Sbagliato o dimenticato</span>
+        <span style="grid-column:1/-1"><i class="sw ul"></i>Sottolineato: concetto che hai espresso</span>
       </div>
     </section>
   </aside>
@@ -420,8 +429,9 @@ const MAX_CHAPTER = 40;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const STATES = ["err","miss","part","ok","top","skip"];
-const LBL = { top:"Perfetto e collegato", ok:"Detto bene", part:"Potevi approfondire", miss:"Dimenticato", err:"Concetto sbagliato", skip:"Facoltativo, non detto" };
-const SHORT = { top:"perfetto", ok:"bene", part:"approfondire", miss:"dimenticato", err:"sbagliato", skip:"facoltativo" };
+const LBL = { top:"Detto molto bene", ok:"Detto bene", part:"Detto in parte", miss:"Dimenticato", err:"Detto in modo sbagliato", skip:"Facoltativo, non detto" };
+const SHORT = { top:"bene", ok:"bene", part:"in parte", miss:"dimenticato", err:"sbagliato", skip:"facoltativo" };
+const GROUPS = [["ok", ["top","ok"], "Detto bene"], ["part", ["part"], "Detto in parte"], ["miss", ["miss","err"], "Sbagliato o dimenticato"]];
 
 /* ---------- testo italiano ---------- */
 const STOP = new Set(("il lo la i gli le un uno una di a da in con su per tra fra del dello della dei degli delle al allo alla ai agli alle dal dallo dalla dai dagli dalle nel nello nella nei negli nelle sul sullo sulla sui sugli sulle col coi e ed o od ma che chi cui non si se sia anche come piu molto poi quindi allora cioe questo questa questi queste quello quella quelli quelle essere sono era erano sei siamo ha hanno ho hai abbiamo avere viene vengono fa fanno puo possono deve devono dove quando perche ovvero ossia cosi tutto tutti tutta tutte altro altri altra altre stesso stessa ci ne mi ti vi lui lei loro noi voi io tu suo sua suoi sue mio mia ogni qualche alcuni alcune ecco praticamente diciamo insomma tipo ehm uhm appunto proprio gia ancora dopo prima mentre invece pero").split(" "));
@@ -436,13 +446,54 @@ function store(){ try{ localStorage.setItem("ripasso:v4:"+S.key, JSON.stringify(
 function loadStore(){
   let v = null; try{ v = JSON.parse(localStorage.getItem("ripasso:v4:"+S.key)||"null"); }catch(e){}
   S.saved = v && v.p && v.c && v.cs ? v : { p:{}, c:{ a:1, b:S.n }, cs:{}, chapters:null };
-  try{ const m = localStorage.getItem("ripasso:mode"); if (m === "page" || m === "chapter") S.mode = m; }catch(e){}
+  if (!S.saved.ss) S.saved.ss = {};
+  try{ const m = localStorage.getItem("ripasso:mode"); if (m === "page" || m === "chapter" || m === "para") S.mode = m; }catch(e){}
 }
 function chapters(){ return S.saved && S.saved.chapters && S.saved.chapters.list ? S.saved.chapters.list : [{ title:"Tutta la dispensa", a:1, b:S.n }]; }
 function chapterOf(n){ return chapters().find(c => n >= c.a && n <= c.b); }
-function sess(){ if (S.mode === "chapter") { const k = S.saved.c.a + "-" + S.saved.c.b; return S.saved.cs[k] || (S.saved.cs[k] = {t:"", r:null}); } return S.saved.p[S.cur] || (S.saved.p[S.cur] = {t:"", r:null}); }
-function inRange(n){ return n >= S.saved.c.a && n <= S.saved.c.b; }
-function activePages(){ if (S.mode === "page") return [S.cur]; const o=[]; for (let i=S.saved.c.a;i<=S.saved.c.b;i++) o.push(i); return o; }
+function secKey(){ const x = S.saved.s; return x ? x.a.join(".") + "-" + x.b.join(".") : "none"; }
+function sess(){ if (S.mode === "para") { const k = secKey(); return S.saved.ss[k] || (S.saved.ss[k] = {t:"", r:null}); } if (S.mode === "chapter") { const k = S.saved.c.a + "-" + S.saved.c.b; return S.saved.cs[k] || (S.saved.cs[k] = {t:"", r:null}); } return S.saved.p[S.cur] || (S.saved.p[S.cur] = {t:"", r:null}); }
+function rangeAB(){ const x = S.saved.s; return S.mode === "para" && x ? [x.a[0], x.b[0]] : [S.saved.c.a, S.saved.c.b]; }
+function inRange(n){ const [a, b] = rangeAB(); return n >= a && n <= b; }
+function activePages(){ if (S.mode === "page") return [S.cur]; const [a, b] = rangeAB(); const o=[]; for (let i=a;i<=b;i++) o.push(i); return o; }
+function inTarget(pn, si){
+  if (S.mode === "page") return pn === S.cur;
+  if (S.mode === "chapter") return inRange(pn);
+  const x = S.saved.s; if (!x) return false; const k = pn*1e5 + si;
+  return k >= x.a[0]*1e5 + x.a[1] && k <= x.b[0]*1e5 + x.b[1];
+}
+function multi(){ return S.mode !== "page"; }
+/* paragrafi: dal titolo di una sezione al titolo successivo, anche su più pagine */
+const secCache = {};
+async function sectionsOf(c){
+  const key = S.key + ":" + c.a + "-" + c.b; if (secCache[key]) return secCache[key];
+  const out = []; let cur = null;
+  for (let p = c.a; p <= c.b; p++) {
+    const P = await prepPage(p);
+    P.sents.forEach((s, si) => {
+      if (s.head) {
+        let t = s.text.replace(/\s+/g, " ").trim(); const num = t.match(/(?:^|\s)(\d+(?:\.\d+)+\.?\s+\S.*)$/); if (num) t = num[1]; t = t.slice(0, 90);
+        if (cur && cur.body === 0) { cur.title = t; return; }
+        if (cur) out.push(cur);
+        cur = { title:t, a:[p, si], b:[p, si], body:0 };
+      } else {
+        if (!cur) cur = { title:"Introduzione", a:[p, si], b:[p, si], body:0 };
+        cur.body++; cur.b = [p, si];
+      }
+    });
+  }
+  if (cur && cur.body) out.push(cur);
+  const list = out.filter(x => x.body);
+  return (secCache[key] = list.length ? list : [{ title:c.title, a:[c.a, 0], b:[c.b, 9999], body:1 }]);
+}
+function sameSec(x, y){ return !!x && !!y && x.a.join() === y.a.join() && x.b.join() === y.b.join(); }
+async function pickSectionAt(pn){
+  const c = chapterOf(pn) || { title:"Tutta la dispensa", a:1, b:S.n };
+  const list = await sectionsOf({ title:c.title, a:c.a, b:Math.min(c.b, c.a + MAX_CHAPTER - 1) });
+  const sec = list.find(x => pn >= x.a[0] && pn <= x.b[0]) || list[0];
+  S.saved.s = { a:sec.a, b:sec.b, title:sec.title }; store();
+  return list;
+}
 
 /* ---------- PDF ---------- */
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -458,7 +509,8 @@ async function openPdf(bytes, name, key){
   S.saved.c.b = Math.min(S.saved.c.b || S.n, S.n);
   renderToc(); showChapNote();
   applyMode(false);
-  await showPage(S.mode === "chapter" ? S.saved.c.a : 1, true);
+  if (S.mode === "para" && !S.saved.s) await pickSectionAt(1);
+  await showPage(multi() ? rangeAB()[0] : 1, true);
   const pdf = S.pdf;
   await indexText();
   if (pdf === S.pdf && !S.saved.chapters) { await aiReady; findChapters(); }
@@ -603,6 +655,7 @@ async function showPage(n, force){
   updateTarget();
   analyze();
   renderResult(false);
+  semFullSoon();
 }
 
 /* ---------- indice: capitoli e miniature ---------- */
@@ -617,7 +670,7 @@ function renderToc(){
     h.innerHTML = '<span class="t"></span><span class="r"></span>';
     h.querySelector(".t").textContent = c.title;
     h.querySelector(".r").textContent = c.a === c.b ? "p. " + c.a : "p. " + c.a + "–" + c.b;
-    h.addEventListener("click", () => { closeDrawer(); if (S.mode === "chapter") useRange(c.a, c.b); showPage(c.a); });
+    h.addEventListener("click", async () => { closeDrawer(); if (S.mode === "chapter") useRange(c.a, c.b); else if (S.mode === "para") { await pickSectionAt(c.a); applyMode(true); } showPage(c.a); });
     box.appendChild(h);
     const g = document.createElement("div"); g.className = "thumbs";
     for (let p=c.a; p<=c.b; p++) {
@@ -849,6 +902,97 @@ $("q").addEventListener("keydown", e => {
   else if (e.key === "Escape") { $("results").hidden = true; $("q").blur(); }
 });
 
+/* ---------- significato: modello che gira nel browser, gratis ---------- */
+const SEM_LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js";
+const SEM_MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
+const SEM_COVER = 0.5, SEM_LIVE = 0.36;
+const SEM = { state:"off", worker:null, pend:new Map(), seq:0, cache:new Map(), files:{}, pct:0, live:null };
+const EVAL_HINT = " Per il voto d’esame premi “Valuta con Claude”.";
+function semChip(){
+  const el = $("semSt"); if (!el) return;
+  el.hidden = SEM.state === "off"; el.className = "semst " + SEM.state;
+  $("semTxt").textContent = SEM.state === "loading" ? "Preparo la sottolineatura per significato" + (SEM.pct ? " · " + SEM.pct + "% (solo la prima volta)" : "…")
+    : SEM.state === "ready" ? "Sottolineo i concetti per significato"
+    : "Sottolineo per parole: il modello del significato non si è caricato";
+}
+function semInit(){
+  if (SEM.state !== "off") return;
+  SEM.state = "loading"; semChip();
+  const code = `let ext=null;const L=${JSON.stringify(SEM_LIB)},M=${JSON.stringify(SEM_MODEL)};
+self.onmessage=async e=>{const {id,texts}=e.data;try{if(!ext){const T=await import(L);T.env.allowLocalModels=false;ext=await T.pipeline("feature-extraction",M,{dtype:"q8",progress_callback:p=>{if(p&&p.status==="progress")self.postMessage({type:"progress",file:p.file,loaded:p.loaded,total:p.total})}});}
+if(!texts){self.postMessage({id,ok:true});return;}const o=await ext(texts,{pooling:"mean",normalize:true});self.postMessage({id,ok:true,data:o.data,dims:o.dims});}catch(err){self.postMessage({id,ok:false,err:String(err&&err.message||err)})}};`;
+  const fail = () => { SEM.state = "fail"; semChip(); SEM.pend.forEach(p => p.rej("fail")); SEM.pend.clear(); analyzeSoon(); };
+  try { SEM.worker = new Worker(URL.createObjectURL(new Blob([code], { type:"text/javascript" })), { type:"module" }); }
+  catch(e){ fail(); return; }
+  SEM.worker.onmessage = e => {
+    const m = e.data;
+    if (m.type === "progress") { SEM.files[m.file] = [m.loaded||0, m.total||0]; let a = 0, b = 0; Object.values(SEM.files).forEach(([x, y]) => { a += x; b += y; }); SEM.pct = b ? Math.min(99, Math.round(100*a/b)) : 0; semChip(); return; }
+    const p = SEM.pend.get(m.id); if (p) { SEM.pend.delete(m.id); m.ok ? p.res(m) : p.rej(m.err); }
+  };
+  SEM.worker.onerror = fail;
+  semCall(null).then(() => { SEM.state = "ready"; semChip(); semFullSoon(); }).catch(fail);
+}
+function semCall(texts){ return new Promise((res, rej) => { if (!SEM.worker) return rej("off"); const id = ++SEM.seq; SEM.pend.set(id, { res, rej }); SEM.worker.postMessage({ id, texts }); }); }
+async function embed(texts){
+  if (SEM.cache.size > 4000) SEM.cache.clear();
+  const need = [...new Set(texts.filter(t => !SEM.cache.has(t)))];
+  for (let i = 0; i < need.length; i += 16) {
+    const chunk = need.slice(i, i + 16); const m = await semCall(chunk); const d = m.dims[m.dims.length - 1];
+    chunk.forEach((t, k) => SEM.cache.set(t, m.data.slice(k*d, (k+1)*d)));
+  }
+  return texts.map(t => SEM.cache.get(t));
+}
+function dot(a, b){ let v = 0; for (let i = 0; i < a.length; i++) v += a[i]*b[i]; return v; }
+function wordsOf(t){ return t.match(WORD_RE) || []; }
+function targetSents(){ const out = []; activePages().forEach(pn => { const Q = S.pages[pn]; if (!Q) return; Q.sents.forEach((s, si) => { if (!s.head && inTarget(pn, si)) out.push({ pn, si, s }); }); }); return out; }
+function semFrac(v){ return Math.max(0, Math.min(1, (v - 0.32) / 0.3)); }
+function isCovered(s){ return SEM.state === "ready" ? ((s.semCov||0) >= SEM_COVER || s.cov >= 0.6) : s.cov >= 0.35; }
+async function semPrepare(){
+  const ts = targetSents().filter(x => !x.s.emb); if (!ts.length) return;
+  const E = await embed(ts.map(x => x.s.text)); ts.forEach((x, i) => x.s.emb = E[i]);
+}
+let semBusy = false, semAgain = null, semLastKey = "";
+function semLiveSoon(full){ if (semBusy) { semAgain = full; return; } semLive(full); }
+async function semLive(full){
+  const w = wordsOf(full); if (w.length < 4) return;
+  const w1 = w.slice(-12).join(" "), w2 = w.slice(-24).join(" ");
+  if (w1 === semLastKey) return; semLastKey = w1;
+  semBusy = true;
+  try {
+    await semPrepare();
+    const [e1, e2] = await embed([w1, w2]);
+    const prev = SEM.live; let best = null, bs = -1; const sims = [];
+    targetSents().forEach(x => {
+      if (!x.s.emb) return;
+      const a = dot(e1, x.s.emb), sim = Math.max(a, dot(e2, x.s.emb));
+      sims.push([x, a]);
+      const sc = sim + (prev && prev.pn === x.pn && x.si >= prev.si && x.si - prev.si <= 2 ? 0.03 : 0);
+      if (sc > bs) { bs = sc; best = { pn:x.pn, si:x.si, sim, a }; }
+    });
+    if (best && best.sim >= SEM_LIVE) {
+      SEM.live = { pn:best.pn, si:best.si, sim:best.sim, at:Date.now() };
+      if (best.a >= SEM_COVER) { const s = S.pages[best.pn].sents[best.si]; s.semCov = Math.max(s.semCov||0, best.a); }
+    }
+    sims.forEach(([x, a]) => { if (a >= SEM_COVER + 0.12) x.s.semCov = Math.max(x.s.semCov||0, a); });
+  } catch(e){}
+  semBusy = false;
+  analyze();
+  if (semAgain) { const f = semAgain; semAgain = null; semLiveSoon(f); }
+}
+let semFullT = 0;
+function semFullSoon(){ clearTimeout(semFullT); semFullT = setTimeout(semFull, 600); }
+async function semFull(){
+  if (SEM.state !== "ready") return;
+  const ts = targetSents(); const w = wordsOf($("txt").value);
+  try {
+    await semPrepare();
+    const wins = []; for (let i = 0; i < w.length; i += 7) { wins.push(w.slice(i, i + 14).join(" ")); if (i + 14 >= w.length) break; }
+    const E = w.length >= 4 ? await embed(wins.slice(0, 600)) : [];
+    ts.forEach(x => { let m = 0; if (x.s.emb) E.forEach(e => { const v = dot(e, x.s.emb); if (v > m) m = v; }); x.s.semCov = m; });
+  } catch(e){}
+  analyze();
+}
+
 /* ---------- allineamento in diretta ---------- */
 let followCand = 0, followHits = 0, lastFollow = -1;
 function followTo(el){
@@ -861,26 +1005,32 @@ function analyze(){
   const P = S.pages[S.cur]; if (!P || !P.els) return;
   const full = ($("txt").value + " " + S.partial).trim();
   const toks = contentStems(full);
-  const spoken = new Set(toks), recent = new Set(toks.slice(-5)), win = toks.slice(-16);
+  const spoken = new Set(toks), win = toks.slice(-16);
+  const semOn = SEM.state === "ready";
   const active = S.listening || document.activeElement === $("txt");
   const res = sess().r;
   let best = null, bestScore = 0, tot = 0, got = 0;
   activePages().forEach(pn => {
     const Q = S.pages[pn]; if (!Q) return;
     Q.sents.forEach((s, si) => {
-      if (s.head) return;
+      if (s.head || !inTarget(pn, si)) return;
       let g = 0; s.stems.forEach(st => { if (spoken.has(st)) g += Q.idf(st); });
       s.cov = s.tot ? g/s.tot : 0;
-      tot += s.tot; got += s.tot * Math.min(1, s.cov*1.4);
+      tot += s.tot; got += s.tot * Math.max(Math.min(1, s.cov*1.4), semOn ? semFrac(s.semCov||0) : 0);
       let sc = 0; const seen = new Set();
       win.forEach((st, k) => { if (s.stems.has(st) && !seen.has(st)) { seen.add(st); sc += Q.idf(st) * (0.5 + k/win.length); } });
       if (seen.size >= 2 && sc > bestScore) { bestScore = sc; best = { pn, si }; }
     });
   });
+  if (semOn && active) { if (SEM.live && Date.now() - SEM.live.at < 9000) best = { pn:SEM.live.pn, si:SEM.live.si }; semLiveSoon(full); }
   const live = active && best && best.pn === S.cur ? best.si : -1;
-  P.sents.forEach((s, si) => s.els && s.els.forEach(el => { el.classList.toggle("live", si === live); el.classList.toggle("touched", !res && si !== live && s.cov >= 0.35); }));
-  P.words.forEach(w => w.els.forEach(el => el.classList.toggle("recent", active && recent.has(w.st))));
-  if (S.mode === "chapter" && active && best && best.pn !== S.cur) {
+  const para = S.mode === "para";
+  P.sents.forEach((s, si) => { if (!s.els) return; const inT = !s.head && inTarget(S.cur, si); s.els.forEach(el => {
+    el.classList.toggle("live", si === live);
+    el.classList.toggle("touched", !res && si !== live && inT && isCovered(s));
+    el.classList.toggle("tgt", para && inT && !res);
+  }); });
+  if (multi() && active && best && best.pn !== S.cur) {
     if (followCand === best.pn) followHits++; else { followCand = best.pn; followHits = 1; }
     if (followHits >= 2) { followHits = 0; showPage(best.pn); return; }
   } else followHits = 0;
@@ -898,7 +1048,15 @@ function saveText(){ if (S.pdf && S.saved) { sess().t = $("txt").value; store();
 /* ---------- modalità ---------- */
 function updateTarget(){
   const sel = $("chapSel");
-  if (S.mode === "page") {
+  if (S.mode === "para") {
+    const x = S.saved.s; sel.hidden = false; sel.textContent = "";
+    const c = chapterOf(x ? x.a[0] : S.cur);
+    const list = c ? secCache[S.key + ":" + c.a + "-" + Math.min(c.b, c.a + MAX_CHAPTER - 1)] : null;
+    (list || []).forEach((y, i) => { const o = document.createElement("option"); o.value = i; o.textContent = y.title + "  (p. " + y.a[0] + (y.b[0] > y.a[0] ? "–" + y.b[0] : "") + ")"; if (sameSec(x, y)) o.selected = true; sel.appendChild(o); });
+    sel.hidden = !list || list.length < 2;
+    $("tgtTitle").textContent = x ? x.title : "Paragrafo";
+    $("tgtSub").textContent = x ? (c && S.saved.chapters ? c.title + " · " : "") + (x.a[0] === x.b[0] ? "pagina " + x.a[0] : "pagine " + x.a[0] + "–" + x.b[0]) : "";
+  } else if (S.mode === "page") {
     sel.hidden = true;
     $("tgtTitle").textContent = "Pagina " + S.cur;
     const c = chapterOf(S.cur); $("tgtSub").textContent = c && S.saved.chapters ? c.title : "Ripeti solo questa pagina";
@@ -913,7 +1071,17 @@ function updateTarget(){
   }
   markThumb();
 }
-$("chapSel").addEventListener("change", () => { const c = chapters()[Number($("chapSel").value)]; if (c) { useRange(c.a, c.b); showPage(c.a); } });
+$("chapSel").addEventListener("change", async () => {
+  if (S.mode === "para") {
+    const x = S.saved.s; const c = chapterOf(x ? x.a[0] : S.cur); if (!c) return;
+    const list = await sectionsOf({ title:c.title, a:c.a, b:Math.min(c.b, c.a + MAX_CHAPTER - 1) });
+    const y = list[Number($("chapSel").value)]; if (!y || sameSec(x, y)) return;
+    if (S.listening && S.dict) S.dict.stop().catch(()=>{});
+    saveText(); S.saved.s = { a:y.a, b:y.b, title:y.title }; store();
+    await applyMode(true); showPage(y.a[0]); return;
+  }
+  const c = chapters()[Number($("chapSel").value)]; if (c) { useRange(c.a, c.b); showPage(c.a); }
+});
 function useRange(a, b){
   if (b - a + 1 > MAX_CHAPTER) b = a + MAX_CHAPTER - 1;
   const changed = a !== S.saved.c.a || b !== S.saved.c.b;
@@ -921,18 +1089,19 @@ function useRange(a, b){
   if (changed && S.mode === "chapter") applyMode(true); else updateTarget();
 }
 async function applyMode(load){
-  const ch = S.mode === "chapter";
-  $("mPage").setAttribute("aria-pressed", String(!ch)); $("mChap").setAttribute("aria-pressed", String(ch));
-  $("recSub").textContent = ch ? "Parla liberamente: la pagina ti segue." : "Spiega con parole tue, come all'esame.";
-  $("covName").textContent = ch ? "Capitolo" : "Pagina";
+  const ch = multi();
+  $("mPage").setAttribute("aria-pressed", String(S.mode === "page")); $("mChap").setAttribute("aria-pressed", String(S.mode === "chapter")); $("mPar").setAttribute("aria-pressed", String(S.mode === "para"));
+  if (S.mode === "para") { if (!S.saved.s || load) await pickSectionKeep(); }
+  if (!S.listening) $("recSub").textContent = ch ? "Parla liberamente: la pagina ti segue." : "Spiega con parole tue, come all'esame.";
+  $("covName").textContent = S.mode === "chapter" ? "Capitolo" : S.mode === "para" ? "Paragrafo" : "Pagina";
   $("txt").value = sess().t || ""; S.partial = ""; $("partial").textContent = "";
   updateTarget();
   if (load && ch) {
     $("evalBtn").disabled = true;
     for (const pn of activePages()) await prepPage(pn);
-    if (!inRange(S.cur)) { await showPage(S.saved.c.a); return; }
+    if (!inRange(S.cur)) { await showPage(rangeAB()[0]); return; }
   }
-  analyze(); renderResult(false); paintThumbStatus();
+  analyze(); renderResult(false); paintThumbStatus(); SEM.live = null; semFullSoon();
 }
 function setMode(m){
   if (S.mode === m) return;
@@ -940,10 +1109,18 @@ function setMode(m){
   saveText();
   S.mode = m; try{ localStorage.setItem("ripasso:mode", m); }catch(e){}
   if (m === "chapter") { const c = chapterOf(S.cur); if (c) { S.saved.c.a = c.a; S.saved.c.b = Math.min(c.b, c.a + MAX_CHAPTER - 1); store(); } }
+  if (m === "para") { S.saved.s = null; pickSectionAt(S.cur).then(() => applyMode(true)); return; }
   applyMode(true);
 }
 $("mPage").addEventListener("click", () => setMode("page"));
 $("mChap").addEventListener("click", () => setMode("chapter"));
+$("mPar").addEventListener("click", () => setMode("para"));
+async function pickSectionKeep(){
+  const x = S.saved.s;
+  const c = chapterOf(x ? x.a[0] : S.cur) || { title:"", a:1, b:S.n };
+  const list = await sectionsOf({ title:c.title, a:c.a, b:Math.min(c.b, c.a + MAX_CHAPTER - 1) });
+  if (!x || !list.some(y => sameSec(x, y))) await pickSectionAt(x && list.some(y => x.a[0] >= y.a[0]) ? x.a[0] : S.cur);
+}
 
 /* ---------- microfono ---------- */
 function setRec(on, sub){
@@ -952,7 +1129,8 @@ function setRec(on, sub){
   $("mic").setAttribute("aria-label", on ? "Ferma" : "Inizia a ripetere");
   $("micIco").innerHTML = on ? '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>' : '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>';
   $("recTitle").textContent = on ? "Ti sto ascoltando" : "Ripeti a voce";
-  $("recSub").textContent = sub || (on ? "Premi di nuovo per fermarti." : (S.mode === "chapter" ? "Parla liberamente: la pagina ti segue." : "Spiega con parole tue, come all'esame."));
+  if (!on) { SEM.live = null; semFullSoon(); }
+  $("recSub").textContent = sub || (on ? "Premi di nuovo per fermarti." : (multi() ? "Parla liberamente: la pagina ti segue." : "Spiega con parole tue, come all'esame."));
   analyze();
 }
 $("mic").addEventListener("click", () => {
@@ -979,7 +1157,7 @@ function wireDictation(d){
   d.onPartial(({text}) => { S.partial = text || ""; $("partial").textContent = S.partial; analyzeSoon(); });
   d.onFinal(({text}) => { const ta = $("txt"); let t = text || ""; if (!ta.value.trim()) t = t.replace(/^\s+/, ""); ta.value += t; ta.scrollTop = ta.scrollHeight; S.partial = ""; $("partial").textContent = ""; saveText(); analyzeSoon(); });
 }
-$("txt").addEventListener("input", () => { if (S.kbd) { const ta = $("txt"); ta.scrollTop = ta.scrollHeight; } analyzeSoon(); clearTimeout(saveText.t); saveText.t = setTimeout(saveText, 400); });
+$("txt").addEventListener("input", () => { if (S.kbd) { const ta = $("txt"); ta.scrollTop = ta.scrollHeight; } analyzeSoon(); if (!S.listening) semFullSoon(); clearTimeout(saveText.t); saveText.t = setTimeout(saveText, 400); });
 $("txt").addEventListener("focus", () => { enterKbd(); analyzeSoon(); });
 $("txt").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("txt")) exitKbd(); analyze(); }, 80));
 
@@ -1007,21 +1185,31 @@ $("kbar").querySelectorAll("button").forEach(b => {
 });
 
 /* ---------- valutazione ---------- */
+const CRIT = [["correttezza","Correttezza"],["completezza","Completezza"],["linguaggio","Linguaggio tecnico"],["comprensione","Comprensione e collegamenti"],["esposizione","Esposizione"]];
+function gradeHtml(r){ return r.voto + (r.lode ? "<small> e lode</small>" : "<small>/30</small>"); }
+function critEl(r){
+  const d = document.createElement("div"); d.className = "crit";
+  (r.criteri || []).forEach(c => { const row = document.createElement("div"); row.className = "cr";
+    row.innerHTML = '<span class="cl"></span><span class="dots">' + [1,2,3,4,5].map(i => '<i' + (i <= c.v ? ' class="on"' : '') + '></i>').join("") + '</span><span class="cn"></span>';
+    row.querySelector(".cl").textContent = c.l; row.querySelector(".cn").textContent = c.n; row.setAttribute("aria-label", c.l + ": " + c.v + " su 5"); d.appendChild(row); });
+  return d;
+}
 function localEval(pns, transcript){
   const said = new Set(contentStems(transcript));
   const concetti = [];
+  const sem = SEM.state === "ready";
   pns.forEach(pn => { const P = S.pages[pn]; P.sents.forEach((s, si) => {
-    if (s.head) return;
+    if (s.head || !inTarget(pn, si)) return;
     let g = 0; s.stems.forEach(st => { if (said.has(st)) g += P.idf(st); });
-    const c = s.tot ? g/s.tot : 0;
+    const c = s.tot ? g/s.tot : 0, m = s.semCov || 0;
     const tipo = s.tot > 6 ? "nozione" : "contorno";
-    let stato = c >= 0.5 ? "ok" : c >= 0.22 ? "part" : "miss";
+    let stato = sem ? (m >= 0.6 || c >= 0.6 ? "ok" : m >= 0.47 || c >= 0.3 ? "part" : "miss") : (c >= 0.5 ? "ok" : c >= 0.22 ? "part" : "miss");
     if (stato === "miss" && tipo === "contorno") stato = "skip";
     const miss = (s.text.match(WORD_RE)||[]).filter(w => norm(w).length > 5 && !STOP.has(norm(w)) && !said.has(stem(w))).slice(0,3);
     concetti.push({ titolo: s.text.length > 64 ? s.text.slice(0, 60).replace(/\s+\S*$/,"") + "…" : s.text, tipo, stato,
       commento: stato === "ok" ? "Hai usato le parole chiave di questa frase." : miss.length ? "Non hai nominato: " + miss.join(", ") + "." : "Riprendi questa parte con più dettagli.", refs: [[pn, si]] });
   }); });
-  return { concetti, voto: votoDa(concetti), sintesi: "Valutazione semplice, basata solo sulle parole. Per giudicare il significato premi “Valuta con Claude”.", ai:false };
+  return { concetti, voto: votoDa(concetti), sintesi: (sem ? "Stima automatica: confronta il significato di quello che hai detto con il testo, ma non sa dire se un concetto è sbagliato." : "Stima automatica basata sulle parole: non capisce il significato né trova gli errori.") + EVAL_HINT, ai:false };
 }
 function votoDa(cs){
   let w = 0, g = 0;
@@ -1034,9 +1222,9 @@ function votoDa(cs){
 async function aiEval(pns, transcript){
   const multi = pns.length > 1;
   const lines = [];
-  pns.forEach(pn => { const P = S.pages[pn]; if (multi) lines.push(`--- pagina ${pn} ---`); P.sents.forEach((s, si) => lines.push(`[${pn}-${si}]${s.head ? " (titolo)" : ""} ${s.text}`)); });
+  pns.forEach(pn => { const P = S.pages[pn]; if (multi) lines.push(`--- pagina ${pn} ---`); P.sents.forEach((s, si) => { if (inTarget(pn, si) || (s.head && S.mode !== "para")) lines.push(`[${pn}-${si}]${s.head ? " (titolo)" : ""} ${s.text}`); }); });
   const prompt =
-`Sei un docente universitario italiano che interroga uno studente. Lo studente ha ripetuto a voce ${multi ? "un capitolo della sua dispensa (pagine " + pns[0] + "-" + pns[pns.length-1] + "), con un discorso libero" : "una pagina della sua dispensa"}. Valuta quello che ha detto confrontandolo con il testo.
+`Sei un docente universitario italiano che interroga uno studente. Lo studente ha ripetuto a voce ${S.mode === "para" ? "un paragrafo della sua dispensa" + (multi ? " (pagine " + pns[0] + "-" + pns[pns.length-1] + ")" : "") : multi ? "un capitolo della sua dispensa (pagine " + pns[0] + "-" + pns[pns.length-1] + "), con un discorso libero" : "una pagina della sua dispensa"}. Valuta quello che ha detto confrontandolo con il testo.
 
 TESTO (ogni frase ha un codice [pagina-frase]):
 ${lines.join("\n")}
@@ -1058,16 +1246,23 @@ Regole di giudizio:
   "err" = detto qualcosa di sbagliato o in contraddizione con il testo
   "skip" = un contorno non detto (usalo solo per il tipo "contorno")
 - Commento per lo studente, dai del tu, massimo 28 parole, concreto: cosa manca, cosa correggere, o cosa ha fatto bene. Per "skip" scrivi in breve cosa avrebbe potuto aggiungere.
-- Voto in trentesimi basato soprattutto sulle nozioni: nozioni ok/top alzano il voto, nozioni mancanti lo abbassano, gli errori pesano di più. Il contorno può aggiungere al massimo 1-2 punti. Uno studente che dice tutte le nozioni in modo corretto ma salta le introduzioni merita comunque 28-30.
-- Sintesi: 1-2 frasi rivolte allo studente, con il consiglio più utile.
+- VOTO: è un esame orale universitario. Dai un voto in trentesimi come un professore italiano, giudicando la QUALITÀ della risposta nel suo insieme, non contando quante frasi ha detto. Considera cinque criteri:
+  correttezza = nessun errore concettuale; un errore grave su una nozione centrale porta sotto il 24 anche se il resto è completo;
+  completezza = copre le nozioni centrali (non i dettagli di contorno);
+  linguaggio = usa i termini tecnici della materia in modo preciso;
+  comprensione = spiega il perché, collega cause, effetti, confronti, non ripete a memoria;
+  esposizione = ordine logico, chiarezza, sicurezza.
+  Scala: 30 e lode = eccellente, completo, preciso e con collegamenti; 30 = completo e preciso; 27-29 = buono con piccole imprecisioni o lacune minori; 24-26 = discreto, conosce le basi ma è generico o incompleto; 21-23 = sufficiente con lacune evidenti; 18-20 = appena sufficiente; sotto 18 = insufficiente (dai comunque il numero, es. 15). Chi ripete a memoria senza mostrare di aver capito non supera il 27. Saltare introduzioni e contorno non abbassa il voto.
+- Per ogni criterio dai un punteggio da 1 a 5 e una nota di massimo 14 parole.
+- Sintesi: 2-3 frasi come le direbbe il professore alla fine dell'esame, dando del tu, con il consiglio più utile.
 
 Rispondi SOLO con JSON valido in questa forma:
-{"concetti":[{"titolo":"max 6 parole","tipo":"nozione|contorno","stato":"top|ok|part|miss|err|skip","commento":"...","frasi":["${pns[0]}-1","${pns[0]}-2"]}],"voto":27,"sintesi":"..."}`;
+{"concetti":[{"titolo":"max 6 parole","tipo":"nozione|contorno","stato":"top|ok|part|miss|err|skip","commento":"...","frasi":["${pns[0]}-1","${pns[0]}-2"]}],"voto":27,"lode":false,"criteri":{"correttezza":[4,"..."],"completezza":[3,"..."],"linguaggio":[4,"..."],"comprensione":[3,"..."],"esposizione":[4,"..."]},"sintesi":"..."}`;
   const out = await S.sample.json(prompt, { modelTier:"default" });
   if (!out || !Array.isArray(out.concetti)) throw { code:"invalid_json" };
   const concetti = out.concetti.map(c => {
     const refs = (Array.isArray(c.frasi)?c.frasi:[]).map(x => String(x).match(/^(\d+)\s*-\s*(\d+)$/)).filter(Boolean)
-      .map(m => [Number(m[1]), Number(m[2])]).filter(([pn, si]) => pns.includes(pn) && S.pages[pn].sents[si] && !S.pages[pn].sents[si].head);
+      .map(m => [Number(m[1]), Number(m[2])]).filter(([pn, si]) => pns.includes(pn) && S.pages[pn].sents[si] && !S.pages[pn].sents[si].head && inTarget(pn, si));
     const tipo = c.tipo === "contorno" ? "contorno" : "nozione";
     let stato = STATES.includes(c.stato) ? c.stato : "part";
     if (stato === "skip" && tipo === "nozione") stato = "miss";
@@ -1076,15 +1271,21 @@ Rispondi SOLO con JSON valido in questa forma:
   }).filter(c => c.refs.length);
   if (!concetti.length) throw { code:"invalid_json" };
   const v = Number(out.voto);
-  return { concetti, voto: Number.isFinite(v) ? Math.max(0, Math.min(30, Math.round(v))) : votoDa(concetti), sintesi: String(out.sintesi||"").slice(0,500), ai:true };
+  const voto = Number.isFinite(v) ? Math.max(0, Math.min(30, Math.round(v))) : votoDa(concetti);
+  const criteri = out.criteri && typeof out.criteri === "object" ? CRIT.map(([k, l]) => {
+    const x = out.criteri[k]; const a = Array.isArray(x) ? x : [x && x.punteggio, x && x.nota];
+    const n = Math.round(Number(a[0])); return Number.isFinite(n) ? { l, v:Math.max(1, Math.min(5, n)), n:String(a[1]||"").slice(0,140) } : null;
+  }).filter(Boolean) : [];
+  return { concetti, voto, lode: !!out.lode && voto === 30, criteri, sintesi: String(out.sintesi||"").slice(0,600), ai:true };
 }
 $("evalBtn").addEventListener("click", async () => {
   if (S.listening && S.dict) { try { await S.dict.stop(); } catch(e){} setRec(false); }
   saveText();
   const se = sess(); const transcript = $("txt").value.trim(); const pns = activePages();
   for (const pn of pns) await prepPage(pn);
+  if (SEM.state === "ready") { clearTimeout(semFullT); await semFull(); }
   $("evalBtn").disabled = true;
-  $("fbBody").innerHTML = '<div class="thinking"><span class="spin"></span>' + (pns.length > 1 ? "Confronto il tuo discorso con tutte le pagine del capitolo…" : "Confronto quello che hai detto con la pagina…") + '</div>';
+  $("fbBody").innerHTML = '<div class="thinking"><span class="spin"></span>' + (pns.length > 1 ? "Confronto il tuo discorso con tutte le pagine…" : "Confronto quello che hai detto con la pagina…") + '</div>';
   if (window.matchMedia("(max-width:1040px)").matches) $("fbCard").scrollIntoView({block:"start", behavior:"smooth"});
   let r;
   if (S.sample) {
@@ -1108,7 +1309,7 @@ $("resetBtn").addEventListener("click", () => {
 function distBar(cs){
   const d = document.createElement("div"); d.className = "dist";
   if (!cs.length) { d.classList.add("none"); return d; }
-  ["top","ok","part","miss","err","skip"].forEach(st => { const k = cs.filter(c => c.stato === st).length; if (!k) return; const s = document.createElement("span"); s.className = "bg-" + st; s.style.flex = String(k); s.title = LBL[st] + ": " + k; d.appendChild(s); });
+  GROUPS.forEach(([cls, sts, lab]) => { const k = cs.filter(c => sts.includes(c.stato)).length; if (!k) return; const s = document.createElement("span"); s.className = "bg-" + cls; s.style.flex = String(k); s.title = lab + ": " + k; d.appendChild(s); });
   return d;
 }
 function renderResult(animate){
@@ -1116,7 +1317,7 @@ function renderResult(animate){
   const marks = $("marks"); marks.textContent = "";
   if (P && P.els) P.sents.forEach(s => s.els && s.els.forEach(el => el.classList.remove(...STATES, "focus")));
   if (!r) {
-    $("fbBody").innerHTML = '<p class="empty">' + (S.mode === "chapter"
+    $("fbBody").innerHTML = '<p class="empty">' + (S.mode === "para" ? "Ripeti tutto il paragrafo, anche se continua nella pagina dopo. Alla fine premi “Ho finito, valutami”." : S.mode === "chapter"
       ? "Ripeti tutto il capitolo come all'esame, senza fermarti pagina per pagina. Alla fine premi “Ho finito, valutami”."
       : "Quando hai finito premi “Ho finito, valutami”. Qui vedrai cosa hai sbagliato, dimenticato, cosa approfondire e cosa è andato bene.") + '</p>';
     return;
@@ -1126,8 +1327,11 @@ function renderResult(animate){
   const box = document.createElement("div"); box.style.cssText = "display:flex;flex-direction:column;gap:.9rem";
   const noz = r.concetti.filter(c => c.tipo === "nozione"), nozOk = noz.filter(c => c.stato === "ok" || c.stato === "top").length;
   const head = document.createElement("div"); head.className = "score";
-  head.innerHTML = `<div class="grade">${r.voto}<small>/30</small></div><div class="meta"><span>${nozOk} nozioni su ${noz.length} dette bene</span><span>${r.ai ? "Valutato con AI" : "Valutazione semplice"}${S.mode === "chapter" ? " · p. " + S.saved.c.a + "–" + S.saved.c.b : ""}</span></div>`;
-  box.appendChild(head); box.appendChild(distBar(r.concetti));
+  const [ra, rb] = rangeAB();
+  head.innerHTML = `<div class="grade">${gradeHtml(r)}</div><div class="meta"><span>${r.ai ? (r.voto < 18 ? "Voto d'esame · non sufficiente" : "Voto d'esame") : "Stima automatica"}</span><span>${r.ai ? "Valutato con AI" : "Senza AI"}${multi() ? " · p. " + ra + (rb > ra ? "–" + rb : "") : ""}</span></div>`;
+  box.appendChild(head);
+  if (r.criteri && r.criteri.length) box.appendChild(critEl(r));
+  box.appendChild(distBar(r.concetti));
   if (r.sintesi) { const p = document.createElement("p"); p.className = "summary"; p.textContent = r.sintesi; box.appendChild(p); }
   const list = document.createElement("div"); list.className = "fbl";
   cs.forEach((c, k) => {
@@ -1136,7 +1340,7 @@ function renderResult(animate){
     b.dataset.i = c.i;
     b.innerHTML = `<span class="n bg-${c.stato}">${c.i+1}</span><span class="h"><span></span><span class="imp"></span></span><span class="tt"></span><span class="cm"></span>`;
     b.querySelector(".h span").textContent = LBL[c.stato];
-    b.querySelector(".imp").textContent = (S.mode === "chapter" ? "p. " + c.refs[0][0] + " · " : "") + c.tipo;
+    b.querySelector(".imp").textContent = (multi() ? "p. " + c.refs[0][0] + " · " : "") + c.tipo;
     b.querySelector(".tt").textContent = c.titolo; b.querySelector(".cm").textContent = c.commento;
     b.addEventListener("click", () => focusConcept(c.i, true));
     list.appendChild(b);
@@ -1175,18 +1379,18 @@ async function focusConcept(i, fromCard){
 }
 function pageConcepts(n){
   if (!S.saved) return null;
-  if (S.mode === "chapter") { const r = sess().r; return r && inRange(n) ? r.concetti.filter(c => c.refs[0][0] === n) : null; }
+  if (multi()) { const r = sess().r; return r && inRange(n) ? r.concetti.filter(c => c.refs[0][0] === n) : null; }
   const s = S.saved.p[n]; return s && s.r ? s.r.concetti : null;
 }
 
 /* ---------- valutazione finale ---------- */
 function openFinal(){
   const mb = $("mBody"); $("mTitle").textContent = S.name;
-  let cs = [], voto = 0, note = "";
-  if (S.mode === "chapter") {
-    const r = sess().r; const c = chapters().find(c => c.a === S.saved.c.a && c.b === S.saved.c.b);
-    $("mEyebrow").textContent = (c ? c.title : "Capitolo") + " · pagine " + S.saved.c.a + "–" + S.saved.c.b;
-    if (r) { cs = r.concetti; voto = r.voto; note = r.sintesi || ""; }
+  let cs = [], voto = 0, note = "", lode = false;
+  if (multi()) {
+    const r = sess().r; const c = chapters().find(c => c.a === S.saved.c.a && c.b === S.saved.c.b); const [ra, rb] = rangeAB();
+    $("mEyebrow").textContent = (S.mode === "para" ? (S.saved.s ? S.saved.s.title : "Paragrafo") : c ? c.title : "Capitolo") + " · " + (ra === rb ? "pagina " + ra : "pagine " + ra + "–" + rb);
+    if (r) { cs = r.concetti; voto = r.voto; lode = !!r.lode; note = r.sintesi || ""; }
   } else {
     $("mEyebrow").textContent = "Pagine ripetute una alla volta";
     const done = Object.entries(S.saved.p).filter(([, s]) => s.r);
@@ -1200,8 +1404,8 @@ function openFinal(){
     const todo = cs.filter(c => ["err","miss","part"].includes(c.stato));
     const pr = { err:0, miss:1, part:2 }; todo.sort((a,b) => pr[a.stato]-pr[b.stato] || (a.tipo==="nozione"?-1:1));
     mb.innerHTML = `<div style="display:flex;flex-direction:column;gap:1.1rem">
-      <div class="kpis"><div class="kpi"><div class="v">${voto}<span style="font-size:.95rem;color:var(--faint)">/30</span></div><div class="k">Voto</div></div>
-      <div class="kpi"><div class="v">${nozOk}/${noz.length}</div><div class="k">Nozioni dette bene</div></div>
+      <div class="kpis"><div class="kpi"><div class="v">${voto}<span style="font-size:.95rem;color:var(--faint)">${lode ? " e lode" : "/30"}</span></div><div class="k">Voto</div></div>
+      <div class="kpi"><div class="v">${todo.length}</div><div class="k">Da ripassare</div></div>
       <div class="kpi"><div class="v">${errs}</div><div class="k">Concetti sbagliati</div></div></div>
       <div id="mDist"></div><p class="summary" id="mNote"></p>
       <div style="display:flex;flex-direction:column;gap:.3rem"><div class="eyebrow">Da ripassare${todo.length ? " · " + todo.length : ""}</div>
@@ -1254,7 +1458,7 @@ const COMMON = new Set("capitolo paragrafo processo avviene vengono durante dive
 /* Parole della dispensa da suggerire alla trascrizione (termini tecnici) */
 function keyterms(){
   const freq = new Map(), heads = new Set();
-  activePages().forEach(pn => { const P = S.pages[pn]; if (!P) return; P.sents.forEach(s => {
+  activePages().forEach(pn => { const P = S.pages[pn]; if (!P) return; P.sents.forEach((s, si) => { if (!s.head && !inTarget(pn, si)) return;
     (s.text.match(WORD_RE) || []).forEach(w => {
       const n = norm(w); if (n.length < 6 || STOP.has(n) || COMMON.has(n) || /^\d+$/.test(n)) return;
       const k = w.toLowerCase(); freq.set(k, (freq.get(k) || 0) + 1); if (s.head) heads.add(k);
@@ -1496,5 +1700,6 @@ const aiReady = Promise.resolve();
 applyKeys();
 
 openPdf(b64ToBytes(SAMPLE_B64), "Esempio · Biologia", "esempio-biologia");
+semInit();
 })();
 </script>
