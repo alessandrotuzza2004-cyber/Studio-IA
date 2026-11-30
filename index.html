@@ -311,6 +311,42 @@ body.kbd .said-h,body.kbd .partial{display:none}
 body.kbd .said textarea{min-height:58px!important;max-height:72px!important;height:64px;resize:none}
 body.kbd .app{padding-top:calc(var(--dock-h,170px) + 4px)}
 body.kbd .pager{display:none}
+/* ---------- mappa dei capitoli ---------- */
+.mapv{position:fixed;inset:0;z-index:66;background:var(--bg);display:flex;flex-direction:column}
+.map-top{display:flex;align-items:center;gap:.5rem;padding:calc(env(safe-area-inset-top,0px) + .7rem) max(14px,env(safe-area-inset-right,0px)) .7rem max(14px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.map-top .ttl{display:flex;flex-direction:column;min-width:0;flex:1}
+.map-top .ttl b{font-size:1rem;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-top .btn[aria-pressed="true"]{background:var(--surface-3);border-color:#55555c}
+.map-stage{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:manipulation;cursor:pointer;position:relative;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.map-sz{position:relative;margin:0 auto}
+.map-in{position:absolute;left:0;top:0;transform-origin:0 0}
+.map-in svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.map-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.6rem;color:var(--muted);font-size:.9rem;padding:2rem;text-align:center}
+.mn{position:absolute;display:flex;align-items:flex-start;gap:.55rem;border-radius:12px;padding:.6rem .8rem;line-height:1.3;transition:opacity .35s,background .35s,border-color .35s,box-shadow .35s,transform .35s}
+.mn .num{flex:none;font-size:.72rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--faint);padding-top:.12rem}
+.mn .tt{-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:4px;transition:color .3s,background .3s}
+.mn.root{background:var(--pri);color:var(--on-pri);font-weight:600;font-size:1rem;padding:.85rem 1rem;border-radius:14px;justify-content:center;text-align:center}
+.mn.ch{background:var(--surface);border:1px solid var(--line-2);font-weight:600;font-size:.93rem}
+.mn.ch .num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--c);color:#0a0a0b;font-size:.72rem;margin-top:-.05rem}
+.mn.sub{background:transparent;border:1px solid var(--line);font-size:.85rem;color:var(--muted);font-weight:500}
+.mn.sub .num{color:var(--c)}
+.mn.next{opacity:.38}
+.mn.next.ch .num{background:var(--surface-3);color:var(--muted)}
+.mn.hid .tt{color:transparent;background:var(--surface-3)}
+.mn.done.sub{color:var(--fg);border-color:var(--line-2)}
+.mn.cur{opacity:1;box-shadow:0 0 0 2px var(--c),0 0 32px -4px var(--c);border-color:transparent;color:var(--fg)}
+.mn.root.cur{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--pri);color:var(--on-pri)}
+.mn.sub.cur{background:var(--surface-2)}
+.map-bot{display:flex;align-items:center;gap:.6rem;padding:.7rem max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + .7rem) max(14px,env(safe-area-inset-left,0px));border-top:1px solid var(--line)}
+.map-bot .hint{flex:1;min-width:0;color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-bot .hint b{color:var(--fg);font-weight:600}
+.map-bot .cnt{color:var(--faint);font-size:.8rem;font-variant-numeric:tabular-nums}
+.map-bot .btn{height:40px}
+.map-ed{max-width:560px}
+.map-ed textarea{width:100%;min-height:min(52vh,420px);resize:vertical;border:1px solid var(--line-2);border-radius:10px;background:var(--bg);padding:.8rem;font:500 .9rem/1.55 var(--f);color:var(--fg);white-space:pre;tab-size:4}
+.map-ed textarea:focus{outline:none;border-color:#55555c}
+@media (pointer:coarse){.map-ed textarea{font-size:16px}}
+@media (max-width:640px){.map-top{flex-wrap:wrap}.map-top .ttl{flex-basis:100%}}
 </style>
 
 <header class="bar">
@@ -326,6 +362,7 @@ body.kbd .pager{display:none}
   <label class="btn" for="file" title="Apri un PDF"><svg class="ico" viewBox="0 0 20 20"><path d="M10 13V3.5M6 7.5l4-4 4 4M3.5 13v3.5h13V13" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hide-s">Apri PDF</span></label>
   <input type="file" id="file" accept="application/pdf,.pdf">
   <button class="btn ghost icon" id="setBtn" aria-label="Impostazioni" title="Impostazioni"><svg class="ico" viewBox="0 0 20 20"><path d="M3.5 6h6M13.5 6h3M3.5 14h3M10.5 14h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="11.5" cy="6" r="2" stroke="currentColor" stroke-width="1.7" fill="none"/><circle cx="8.5" cy="14" r="2" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></button>
+  <button class="btn" id="mapBtn" title="Mappa dei capitoli per esporre in ordine"><svg class="ico" viewBox="0 0 20 20"><circle cx="5" cy="10" r="2.2" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="15" cy="4.5" r="2" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="15" cy="10" r="2" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="15" cy="15.5" r="2" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M7.1 9.1C9.5 6 10.5 4.5 13 4.5M7.2 10H13M7.1 10.9c2.4 3.1 3.4 4.6 5.9 4.6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span class="hide-s">Mappa</span></button>
   <button class="btn primary" id="finalBtn">Valutazione</button>
 </header>
 
@@ -437,6 +474,40 @@ body.kbd .pager{display:none}
       <span style="display:flex;gap:.5rem"><button type="button" class="btn ghost" id="setForget">Cancella chiave</button><button type="submit" class="btn primary">Salva</button></span>
     </div>
   </form>
+</div>
+
+<div class="mapv" id="mapView" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+  <div class="map-top">
+    <div class="ttl"><span class="eyebrow">Mappa dei capitoli</span><b id="mapTitle">Dispensa</b></div>
+    <button class="btn" id="mapHide" aria-pressed="false" title="Nascondi i titoli che non hai ancora raggiunto, per provare a ricordarli">Nascondi i prossimi</button>
+    <button class="btn" id="mapEdit">Modifica</button>
+    <button class="btn" id="mapClose">Chiudi</button>
+  </div>
+  <div class="map-stage" id="mapStage">
+    <div class="map-sz" id="mapSz"><div class="map-in" id="mapIn"></div></div>
+    <div class="map-msg" id="mapMsg" hidden></div>
+  </div>
+  <div class="map-bot">
+    <button class="btn icon" id="mapBack" aria-label="Torna indietro"><svg class="ico" viewBox="0 0 20 20"><path d="M12.5 4 6.5 10l6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="hint" id="mapHint" aria-live="polite"></span>
+    <span class="cnt" id="mapCnt"></span>
+    <button class="btn icon" id="mapReset" aria-label="Ricomincia dall'inizio" title="Ricomincia"><svg class="ico" viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 1.8-4.3M4 3.5v3.2h3.2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="btn primary" id="mapNext">Avanti</button>
+  </div>
+</div>
+
+<div class="modal" id="mapEdModal" hidden>
+  <div class="sheet-m map-ed" role="dialog" aria-modal="true" aria-labelledby="mapEdTitle">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem">
+      <div><div class="eyebrow">Mappa dei capitoli</div><h3 id="mapEdTitle">Correggi capitoli e sottocapitoli</h3></div>
+    </div>
+    <p class="set-intro">Una riga per voce, nell'ordine in cui vuoi esporle. I capitoli vanno a inizio riga; i sottocapitoli iniziano con un trattino «-».</p>
+    <textarea id="mapEdTxt" spellcheck="false" autocapitalize="off" aria-label="Capitoli e sottocapitoli"></textarea>
+    <div style="display:flex;gap:.5rem;justify-content:space-between;flex-wrap:wrap">
+      <button type="button" class="btn ghost" id="mapEdAuto">Ricalcola dalla dispensa</button>
+      <span style="display:flex;gap:.5rem"><button type="button" class="btn" id="mapEdCancel">Annulla</button><button type="button" class="btn primary" id="mapEdSave">Salva</button></span>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -1760,6 +1831,261 @@ document.querySelectorAll(".eye").forEach(b => b.addEventListener("click", () =>
   const i = $(b.dataset.for); const show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "Nascondi" : "Mostra";
 }));
 $("setForm").addEventListener("submit", e => { e.preventDefault(); setKey("dg", $("kDg").value.trim()); applyKeys(); closeSettings(); });
+
+/* ---------- mappa dei capitoli: solo capitoli e sottocapitoli, una freccia che avanza a ogni tocco ---------- */
+const MAPC = ["#2dd4bf","#a78bfa","#fb7185","#fbbf24","#a3e635","#f472b6","#34d399","#fb923c","#e879f9","#facc15"];
+const M = { key:null, data:null, steps:[], nodes:[], cur:0, hide:false, two:false, scale:1, busy:false, anim:0, how:"" };
+try{ M.hide = localStorage.getItem("ripasso:map:hide") === "1"; }catch(e){}
+const isNumT = t => /^\d+(\.\d+)+\.?\s/.test(t);
+const normT = t => norm(String(t)).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function cleanT(t){ return String(t || "").replace(/\s+/g, " ").trim().slice(0, 120); }
+async function mapFromOutline(){
+  try{
+    let ol = await S.pdf.getOutline(); if (!ol || !ol.length) return null;
+    if (ol.length === 1 && ol[0].items && ol[0].items.length > 1) ol = ol[0].items;
+    if (!ol.some(it => it.items && it.items.length)) return null;
+    return ol.map(it => ({ t:cleanT(it.title), subs:(it.items || []).map(x => cleanT(x.title)).filter(Boolean) })).filter(c => c.t);
+  }catch(e){ return null; }
+}
+async function waitChapters(){ for (let i = 0; i < 150 && S.pdf && !(S.saved && S.saved.chapters); i++) await new Promise(r => setTimeout(r, 200)); }
+async function mapFromText(){
+  await waitChapters();
+  const out = [];
+  for (const c of chapters()) {
+    if (/^pagine iniziali$/i.test(c.title) && chapters().length > 1) continue;
+    const list = await sectionsOf({ title:c.title, a:c.a, b:Math.min(c.b, c.a + MAX_CHAPTER - 1) });
+    let subs = list.map(x => cleanT(x.title)).filter(t => t && t !== "Introduzione" && normT(t) !== normT(c.title));
+    if (subs.some(isNumT)) subs = subs.filter(isNumT);
+    subs = subs.filter((t, i) => !i || normT(t) !== normT(subs[i-1])).slice(0, 30);
+    out.push({ t:cleanT(c.title), subs });
+  }
+  if (out.length === 1 && out[0].t === "Tutta la dispensa" && out[0].subs.length) return out[0].subs.map(t => ({ t, subs:[] }));
+  return out;
+}
+async function mapData(){
+  if (S.saved.map && S.saved.map.list && S.saved.map.list.length) { M.how = "scelti da te"; return S.saved.map.list; }
+  const ol = await mapFromOutline(); if (ol && ol.length) { M.how = "presi dall'indice del PDF"; return ol; }
+  M.how = "trovati nella dispensa"; return mapFromText();
+}
+function splitLabel(t, kind, ci){
+  let m;
+  if (kind === "ch") {
+    if ((m = t.match(/^(?:capitolo|cap\.|chapter|lezione|parte|unit[aà]|modulo|sezione|argomento)\s+([\divxlc]+)\s*[.:)\-–—]?\s*(.*)$/i))) return { num:m[1], text:m[2] || t };
+    if ((m = t.match(/^(\d+)[.)]?\s+(.+)$/))) return { num:m[1], text:m[2] };
+    return { num:String(ci + 1), text:t };
+  }
+  if ((m = t.match(/^(\d+(?:\.\d+)+)\.?\s+(.+)$/))) return { num:m[1], text:m[2] };
+  return { num:"", text:t };
+}
+function mapNode(kind, label, color, ci){
+  const el = document.createElement("div"); el.className = "mn " + kind; el.style.setProperty("--c", color);
+  const L = kind === "root" ? { num:"", text:label } : splitLabel(label, kind, ci);
+  if (L.num) { const n = document.createElement("span"); n.className = "num"; n.textContent = L.num; el.appendChild(n); }
+  const t = document.createElement("span"); t.className = "tt"; t.textContent = L.text; el.appendChild(t);
+  return el;
+}
+const MW = { root:190, ch:200, sub:230 }, MG = 60, MGAP = 9, MBLK = 26, MPAD = 28;
+function mapBuild(){
+  const inn = $("mapIn"); inn.textContent = "";
+  M.nodes = []; M.steps = [];
+  const data = M.data || [];
+  const root = { kind:"root", el:mapNode("root", S.name || "Dispensa", "#fafafa"), color:"#fafafa", parent:null };
+  M.nodes.push(root); M.steps.push(root);
+  data.forEach((c, ci) => {
+    const color = MAPC[ci % MAPC.length];
+    const ch = { kind:"ch", el:mapNode("ch", c.t, color, ci), color, parent:root, ci, kids:[] };
+    M.nodes.push(ch); M.steps.push(ch);
+    c.subs.forEach(s => { const sb = { kind:"sub", el:mapNode("sub", s, color, ci), color, parent:ch, ci }; ch.kids.push(sb); M.nodes.push(sb); M.steps.push(sb); });
+  });
+  M.steps.forEach((n, i) => n.step = i);
+  M.nodes.forEach(n => { n.el.style.width = MW[n.kind] + "px"; inn.appendChild(n.el); });
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.id = "mapSvg"; inn.prepend(svg);
+  const top = document.createElementNS("http://www.w3.org/2000/svg", "svg"); top.id = "mapArr"; inn.appendChild(top);
+  mapLayout();
+}
+function mapLayout(){
+  if (!M.nodes.length) return;
+  const stageW = $("mapStage").clientWidth || innerWidth;
+  const chs = M.nodes.filter(n => n.kind === "ch");
+  M.two = stageW >= 1080 && chs.length >= 2;
+  M.nodes.forEach(n => n.h = n.el.offsetHeight);
+  const right = M.two ? chs.slice(0, Math.ceil(chs.length / 2)) : chs;
+  const left = M.two ? chs.slice(Math.ceil(chs.length / 2)).reverse() : [];
+  const blockH = ch => Math.max(ch.h, ch.kids.reduce((s, k) => s + k.h, 0) + MGAP * Math.max(0, ch.kids.length - 1));
+  const colH = list => list.reduce((s, ch) => s + blockH(ch), 0) + MBLK * Math.max(0, list.length - 1);
+  const root = M.nodes[0];
+  const H = Math.max(colH(right), colH(left), root.h);
+  const xRoot = M.two ? MPAD + MW.sub + MG + MW.ch + MG : MPAD;
+  const W = M.two ? xRoot * 2 + MW.root : MPAD * 2 + MW.root + MG + MW.ch + MG + MW.sub;
+  root.x = xRoot; root.y = MPAD + (H - root.h) / 2; root.side = 0;
+  const place = (list, side) => {
+    let y = MPAD + (H - colH(list)) / 2;
+    list.forEach(ch => {
+      const bh = blockH(ch);
+      ch.side = side; ch.x = side > 0 ? xRoot + MW.root + MG : xRoot - MG - MW.ch; ch.y = y + (bh - ch.h) / 2;
+      const kh = ch.kids.reduce((s, k) => s + k.h, 0) + MGAP * Math.max(0, ch.kids.length - 1);
+      let ky = y + (bh - kh) / 2;
+      ch.kids.forEach(k => { k.side = side; k.x = side > 0 ? ch.x + MW.ch + MG : ch.x - MG - MW.sub; k.y = ky; ky += k.h + MGAP; });
+      y += bh + MBLK;
+    });
+  };
+  place(right, 1); place(left, -1);
+  M.nodes.forEach(n => { n.w = MW[n.kind]; n.el.style.left = n.x + "px"; n.el.style.top = n.y + "px"; });
+  const LH = H + MPAD * 2 + (M.two ? 40 : 0);
+  M.W = W; M.H = LH;
+  M.scale = Math.max(0.55, Math.min(1, (stageW - 8) / W));
+  const inn = $("mapIn"); inn.style.width = W + "px"; inn.style.height = LH + "px"; inn.style.transform = "scale(" + M.scale + ")";
+  $("mapSz").style.width = Math.ceil(W * M.scale) + "px"; $("mapSz").style.height = Math.ceil(LH * M.scale) + "px";
+  $("mapSz").style.marginTop = Math.max(0, ($("mapStage").clientHeight - LH * M.scale) / 2) + "px";
+  ["mapSvg", "mapArr"].forEach(id => { const s = $(id); s.setAttribute("width", W); s.setAttribute("height", LH); s.setAttribute("viewBox", "0 0 " + W + " " + LH); });
+  mapEdges(); mapPaint(false);
+}
+const midY = n => n.y + n.h / 2;
+function edgeD(a, b){
+  const s = b.side, x0 = s > 0 ? a.x + a.w : a.x, x3 = s > 0 ? b.x : b.x + b.w, k = MG * 0.55 * s;
+  return `M${x0},${midY(a)} C${x0 + k},${midY(a)} ${x3 - k},${midY(b)} ${x3},${midY(b)}`;
+}
+function arrowD(a, b){
+  if (b.parent === a) return edgeD(a, b);
+  if (Math.abs(a.x - b.x) < 2) {
+    const s = a.side || 1, xo = s > 0 ? a.x + a.w : a.x, bl = s * Math.min(70, 26 + Math.abs(midY(b) - midY(a)) * 0.25);
+    return `M${xo},${midY(a)} C${xo + bl},${midY(a)} ${xo + bl},${midY(b)} ${xo},${midY(b)}`;
+  }
+  if (a.side && b.side && a.side !== b.side) {
+    const ax = a.x + a.w / 2, bx = b.x + b.w / 2, ay = a.y + a.h, by = b.y + b.h, low = Math.max(ay, by) + 64;
+    return `M${ax},${ay} C${ax},${low} ${bx},${low} ${bx},${by}`;
+  }
+  const dir = b.x + b.w / 2 > a.x + a.w / 2 ? 1 : -1;
+  const x0 = dir > 0 ? a.x + a.w : a.x, x3 = dir > 0 ? b.x : b.x + b.w, k = Math.max(30, Math.abs(x3 - x0) / 2) * dir;
+  return `M${x0},${midY(a)} C${x0 + k},${midY(a)} ${x3 - k},${midY(b)} ${x3},${midY(b)}`;
+}
+function mapEdges(){
+  const svg = $("mapSvg"); svg.textContent = "";
+  M.nodes.forEach(n => {
+    if (!n.parent) return;
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", edgeD(n.parent, n)); p.setAttribute("fill", "none");
+    p.setAttribute("stroke-width", n.kind === "ch" ? 2.5 : 1.6); p.setAttribute("stroke-linecap", "round");
+    p.style.transition = "stroke .35s, opacity .35s";
+    n.edge = p; svg.appendChild(p);
+  });
+}
+function mapPaint(animate){
+  const cur = M.cur;
+  M.nodes.forEach(n => {
+    const st = n.step < cur ? "done" : n.step === cur ? "cur" : "next";
+    n.el.classList.toggle("done", st === "done"); n.el.classList.toggle("cur", st === "cur"); n.el.classList.toggle("next", st === "next");
+    n.el.classList.toggle("hid", M.hide && st === "next");
+    if (n.edge) { const lit = n.step <= cur; n.edge.setAttribute("stroke", lit ? n.color : "#323237"); n.edge.style.opacity = lit ? (n.kind === "ch" ? .85 : .7) : 1; }
+  });
+  $("mapHide").setAttribute("aria-pressed", String(M.hide));
+  const total = M.steps.length - 1, n = M.steps[cur];
+  $("mapCnt").textContent = total ? cur + " / " + total : "";
+  $("mapBack").disabled = cur === 0;
+  $("mapNext").textContent = cur >= total ? "Ricomincia" : cur === 0 ? "Inizia" : "Avanti";
+  const hint = $("mapHint"); hint.textContent = "";
+  if (cur === 0) hint.textContent = total ? "Tocca la mappa per partire dal primo capitolo." : "";
+  else if (cur >= total) { hint.innerHTML = "<b>Finito.</b> Hai esposto tutta la struttura in ordine."; }
+  else { const b = document.createElement("b"); b.textContent = n.el.querySelector(".tt").textContent; hint.append(n.kind === "ch" ? "Capitolo: " : "Ora: ", b); }
+  mapArrow(cur > 0 ? M.steps[cur - 1] : null, cur > 0 ? n : null, animate);
+}
+function mapArrow(a, b, animate){
+  const svg = $("mapArr"); svg.textContent = ""; cancelAnimationFrame(M.anim);
+  if (!a || !b) return;
+  const NS = "http://www.w3.org/2000/svg";
+  const p = document.createElementNS(NS, "path"); p.setAttribute("d", arrowD(a, b));
+  p.setAttribute("fill", "none"); p.setAttribute("stroke", "#fafafa"); p.setAttribute("stroke-width", 3); p.setAttribute("stroke-linecap", "round");
+  p.style.filter = "drop-shadow(0 0 6px rgba(255,255,255,.45))";
+  const head = document.createElementNS(NS, "path"); head.setAttribute("d", "M2,0 L-11,-6.5 L-8,0 L-11,6.5 Z"); head.setAttribute("fill", "#fafafa");
+  svg.append(p, head);
+  const L = p.getTotalLength();
+  const at = f => { const d = Math.max(0, Math.min(L, f * L)); const q = p.getPointAtLength(d), r = p.getPointAtLength(Math.max(0, d - 2)); const ang = Math.atan2(q.y - r.y, q.x - r.x) * 180 / Math.PI; head.setAttribute("transform", `translate(${q.x},${q.y}) rotate(${d < 2 ? 0 : ang})`); p.setAttribute("stroke-dasharray", L); p.setAttribute("stroke-dashoffset", L - d); };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!animate || reduce || L < 1) { at(1); return; }
+  const t0 = performance.now(), dur = Math.min(900, 380 + L * 0.9);
+  const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+  const tick = now => { const t = Math.min(1, (now - t0) / dur); at(ease(t)); if (t < 1) M.anim = requestAnimationFrame(tick); };
+  at(0); M.anim = requestAnimationFrame(tick);
+}
+function mapFollow(){
+  const n = M.steps[M.cur]; if (!n) return;
+  const st = $("mapStage"), sz = $("mapSz");
+  const ox = sz.offsetLeft, cx = ox + (n.x + n.w / 2) * M.scale, cy = (n.y + n.h / 2) * M.scale;
+  const H = st.clientHeight, Wd = st.clientWidth;
+  const top = cy < st.scrollTop + H * 0.25 || cy > st.scrollTop + H * 0.75 ? cy - H / 2 : st.scrollTop;
+  const left = cx < st.scrollLeft + Wd * 0.2 || cx > st.scrollLeft + Wd * 0.8 ? cx - Wd / 2 : st.scrollLeft;
+  st.scrollTo({ top:Math.max(0, top), left:Math.max(0, left), behavior:"smooth" });
+}
+function mapGo(i, animate){
+  const total = M.steps.length - 1; if (total < 1) return;
+  M.cur = Math.max(0, Math.min(total, i)); mapPaint(animate); mapFollow();
+}
+function mapNext(){ if (M.cur >= M.steps.length - 1) mapGo(0, false); else mapGo(M.cur + 1, true); }
+function mapMsg(html){ const m = $("mapMsg"); if (html == null) { m.hidden = true; return; } m.hidden = false; m.innerHTML = html; }
+async function openMap(){
+  if (!S.pdf) return;
+  $("mapView").hidden = false; $("mapTitle").textContent = S.name || "Dispensa";
+  document.documentElement.style.overflow = "hidden";
+  const sig = S.key + "|" + JSON.stringify(chapters());
+  if (M.key === sig && M.data) { mapLayout(); mapFollow(); $("mapNext").focus(); return; }
+  if (M.busy) return; M.busy = true;
+  $("mapIn").textContent = ""; mapMsg('<span class="spin"></span><span>Preparo la mappa dei capitoli…</span>');
+  const pdf = S.pdf;
+  let data = [];
+  try{ data = await mapData(); }catch(e){}
+  M.busy = false;
+  if (pdf !== S.pdf) return;
+  M.key = sig; M.data = data; M.cur = 0;
+  if (!data.length) { mapMsg("Non ho trovato capitoli in questa dispensa. Premi «Modifica» e scrivili tu."); mapBuild(); return; }
+  mapMsg(null); mapBuild(); $("mapStage").scrollTo(0, 0); mapFollow(); $("mapNext").focus();
+}
+function closeMap(){ $("mapView").hidden = true; document.documentElement.style.overflow = ""; cancelAnimationFrame(M.anim); $("mapBtn").focus(); }
+function mapToText(list){ return list.map(c => [c.t].concat(c.subs.map(s => "- " + s)).join("\n")).join("\n"); }
+function mapFromLines(txt){
+  const out = [];
+  txt.split(/\r?\n/).forEach(line => {
+    if (!line.trim()) return;
+    const sub = /^(\s+|[-–—•*]\s*)/.test(line);
+    const t = cleanT(line.replace(/^\s*[-–—•*]?\s*/, ""));
+    if (!t) return;
+    if (sub && out.length) out[out.length - 1].subs.push(t); else out.push({ t, subs:[] });
+  });
+  return out;
+}
+function openMapEditor(){ $("mapEdTxt").value = mapToText(M.data || []); $("mapEdModal").hidden = false; setTimeout(() => $("mapEdTxt").focus(), 30); }
+function closeMapEditor(){ $("mapEdModal").hidden = true; }
+$("mapBtn").addEventListener("click", openMap);
+$("mapClose").addEventListener("click", closeMap);
+$("mapNext").addEventListener("click", e => { e.stopPropagation(); mapNext(); });
+$("mapBack").addEventListener("click", e => { e.stopPropagation(); mapGo(M.cur - 1, false); });
+$("mapReset").addEventListener("click", e => { e.stopPropagation(); mapGo(0, false); $("mapStage").scrollTo({ top:0, left:0, behavior:"smooth" }); });
+$("mapHide").addEventListener("click", () => { M.hide = !M.hide; try{ localStorage.setItem("ripasso:map:hide", M.hide ? "1" : "0"); }catch(e){} mapPaint(false); });
+$("mapStage").addEventListener("click", () => { if (!M.busy && M.steps.length > 1) mapNext(); });
+$("mapEdit").addEventListener("click", openMapEditor);
+$("mapEdCancel").addEventListener("click", closeMapEditor);
+$("mapEdModal").addEventListener("click", e => { if (e.target === $("mapEdModal")) closeMapEditor(); });
+$("mapEdSave").addEventListener("click", () => {
+  const list = mapFromLines($("mapEdTxt").value);
+  S.saved.map = list.length ? { list } : null; store();
+  M.data = list; M.key = S.key + "|" + JSON.stringify(chapters()); M.cur = 0; closeMapEditor();
+  mapMsg(list.length ? null : "La mappa è vuota. Premi «Modifica» e scrivi i capitoli."); mapBuild(); $("mapStage").scrollTo(0, 0);
+});
+$("mapEdAuto").addEventListener("click", async () => {
+  const b = $("mapEdAuto"); b.disabled = true; const keep = S.saved.map; S.saved.map = null;
+  try{ $("mapEdTxt").value = mapToText(await mapData()); } catch(e){}
+  S.saved.map = keep; b.disabled = false;
+});
+document.addEventListener("keydown", e => {
+  if ($("mapView").hidden) return;
+  if (!$("mapEdModal").hidden) { if (e.key === "Escape") { e.stopImmediatePropagation(); closeMapEditor(); } return; }
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (e.key === "Escape") { e.stopImmediatePropagation(); closeMap(); }
+  else if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && tag !== "BUTTON")) { e.preventDefault(); e.stopImmediatePropagation(); mapNext(); }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); e.stopImmediatePropagation(); mapGo(M.cur - 1, false); }
+  else if (e.key === "/" || e.key === "k") e.stopImmediatePropagation();
+}, true);
+let mapRz = 0;
+addEventListener("resize", () => { if ($("mapView").hidden) return; clearTimeout(mapRz); mapRz = setTimeout(() => { mapLayout(); mapFollow(); }, 150); });
 
 /* ---------- avvio ---------- */
 const aiReady = Promise.resolve();
